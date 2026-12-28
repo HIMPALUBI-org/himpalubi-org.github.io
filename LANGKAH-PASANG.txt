@@ -1,0 +1,7 @@
+PAKET PEMULIHAN: kepengurusan + lomba + menu Anggota di Tentang
+
+1. GitHub > repo himpalubi > Add file > Upload files. Seret isi paket ini (susunan folder sama, timpa file lama). Commit ke main.
+2. Tunggu workflow "Terbitkan situs" selesai, lalu tekan Ctrl+Shift+R di situs.
+3. SQL: tidak ada SQL baru. Jika sql/migrasi_tahap23_kepengurusan_per_periode.sql belum pernah dijalankan di Supabase, jalankan dulu (Langkah A, lalu B).
+   Rollback: sql/rollback_tahap23.sql (kepengurusan) dan sql/rollback_tahap22.sql (lomba).
+4. Cek: menu Tentang > Anggota; halaman Anggota (lencana pengurus); halaman Struktur; Dashboard > Struktur Pengurus; Dashboard > Info Lomba.

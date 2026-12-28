@@ -1,0 +1,220 @@
+<!-- Floating Capsule Navbar (Mengambang di atas konten saat di-scroll) -->
+<header class="site-header site-header--capsule">
+  <div class="nav-capsule">
+    <div class="nav-capsule__inner">
+      <!-- Brand Logo -->
+      <a class="nav-capsule__brand group focus:rounded-full focus:outline-none shrink-0 min-w-0" href="index.html" aria-label="HIMPALUBI UNIPAR Beranda">
+        <picture class="shrink-0">
+          <source srcset="img/logo.webp" type="image/webp">
+          <img src="img/logo.png" alt="Logo Lambang HIMPALUBI UNIPAR" class="nav-capsule__logo" width="40" height="40">
+        </picture>
+        <div class="flex flex-col min-w-0">
+          <span class="nav-capsule__brand-title">HIMPALUBI</span>
+          <span class="nav-capsule__brand-sub">UNIPAR Jember</span>
+        </div>
+      </a>
+
+      <!-- Desktop Navigation Menu (5 Menu Utama Ringkas) -->
+      <nav class="hidden xl:flex items-center gap-1 main-nav-container" aria-label="Navigasi Utama">
+        <a class="nav-item nav-capsule__link" data-page="beranda" href="index.html">Beranda</a>
+
+        <!-- Dropdown Tentang Kami -->
+        <div class="relative group has-dropdown" id="nav-dropdown-tentang">
+          <button class="dropdown-toggle nav-capsule__link" type="button" aria-expanded="false" aria-haspopup="true" id="btn-dropdown-tentang">
+            <span>Tentang Kami</span>
+            <span class="material-symbols-outlined text-[18px] transition-transform duration-200 group-hover:rotate-180 caret-icon" aria-hidden="true">expand_more</span>
+          </button>
+          <div class="dropdown-menu-wrapper absolute left-0 top-full hidden group-hover:block w-60 pt-2.5 z-50">
+            <div class="nav-capsule__dropdown">
+              <a class="nav-capsule__dropdown-item" data-page="tentang" href="tentang.html">Profil HIMPALUBI</a>
+              <a class="nav-capsule__dropdown-item" data-page="struktur" href="struktur.html">Struktur dan Kepengurusan</a>
+              <a class="nav-capsule__dropdown-item hidden" id="nav-oprec-pengurus" href="pendaftaran.html?jalur=oprec" hidden>Oprec Pengurus</a>
+              <a class="nav-capsule__dropdown-item" data-page="program-kerja" href="program-kerja.html">Program Kerja</a>
+              <div class="nav-capsule__dropdown-divider" role="separator">
+                <span>Organisasi Kampus</span>
+              </div>
+              <a class="nav-capsule__dropdown-item" data-page="hmps" href="hmps.html">Direktori HMPS</a>
+              <a class="nav-capsule__dropdown-item" data-page="kampus" href="kampus.html">Direktori UKM</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dropdown Kegiatan -->
+        <div class="relative group has-dropdown" id="nav-dropdown-kegiatan">
+          <button class="dropdown-toggle nav-capsule__link" type="button" aria-expanded="false" aria-haspopup="true" id="btn-dropdown-kegiatan">
+            <span>Kegiatan</span>
+            <span class="material-symbols-outlined text-[18px] transition-transform duration-200 group-hover:rotate-180 caret-icon" aria-hidden="true">expand_more</span>
+          </button>
+          <div class="dropdown-menu-wrapper absolute left-0 top-full hidden group-hover:block w-56 pt-2.5 z-50">
+            <div class="nav-capsule__dropdown">
+              <a class="nav-capsule__dropdown-item" data-page="kegiatan" href="kegiatan.html">Kegiatan Terbaru</a>
+              <a class="nav-capsule__dropdown-item" data-page="lomba" href="lomba.html">Info Lomba</a>
+              <a class="nav-capsule__dropdown-item" data-page="galeri" href="galeri.html">Dokumentasi</a>
+            </div>
+          </div>
+        </div>
+
+        <a class="nav-item nav-capsule__link" data-page="berita" href="berita.html">Berita</a>
+        <a class="nav-item nav-capsule__link" data-page="kontak" href="kontak.html">Kontak</a>
+      </nav>
+
+      <!-- Action Buttons & Mobile Hamburger -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button class="nav-capsule__icon-btn" id="tombol-search" aria-label="Buka pencarian" type="button">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span>
+        </button>
+        <a href="admin/login.html" class="hidden md:inline-flex nav-capsule__btn-outline">
+          Masuk
+        </a>
+        <a id="nav-link-pendaftaran-langsung" href="pendaftaran.html" class="nav-capsule__btn-solid nav-daftar-direct" data-page="pendaftaran">
+          Pendaftaran
+        </a>
+        <div class="relative group has-dropdown nav-daftar-dropdown hidden" id="nav-dropdown-pendaftaran" hidden>
+          <button type="button" id="btn-dropdown-pendaftaran" class="nav-capsule__btn-solid dropdown-toggle nav-daftar-toggle" aria-expanded="false" aria-haspopup="true" aria-label="Menu Pendaftaran">
+            <span>Pendaftaran</span>
+            <span class="material-symbols-outlined text-[18px] transition-transform duration-200 group-hover:rotate-180 caret-icon" aria-hidden="true">expand_more</span>
+          </button>
+          <div class="dropdown-menu-wrapper nav-daftar-menu absolute right-0 top-full hidden group-hover:block pt-2.5 z-50">
+            <div class="nav-capsule__dropdown nav-daftar-panel">
+              <a class="nav-capsule__dropdown-item nav-daftar-item" data-page="pendaftaran" href="pendaftaran.html">
+                <span class="material-symbols-outlined nav-daftar-item__icon" aria-hidden="true">person_add</span>
+                <span class="nav-daftar-item__copy">
+                  <span class="nav-daftar-item__title">Pendaftaran Anggota Baru</span>
+                  <span class="nav-daftar-item__desc">Keanggotaan aktif HIMPALUBI</span>
+                </span>
+              </a>
+              <a class="nav-capsule__dropdown-item nav-daftar-item hidden" id="nav-daftar-item-oprec" data-page="oprec-pengurus" href="oprec-pengurus.html" hidden>
+                <span class="material-symbols-outlined nav-daftar-item__icon" aria-hidden="true">badge</span>
+                <span class="nav-daftar-item__copy">
+                  <span class="nav-daftar-item__title">OPREC Pengurus</span>
+                  <span class="nav-daftar-item__desc">Open Recruitment fungsionaris</span>
+                </span>
+              </a>
+              <a class="nav-capsule__dropdown-item nav-daftar-item hidden" id="nav-daftar-item-panitia" data-page="pendaftaran-kepanitiaan" href="pendaftaran-kepanitiaan.html" hidden>
+                <span class="material-symbols-outlined nav-daftar-item__icon" aria-hidden="true">groups</span>
+                <span class="nav-daftar-item__copy">
+                  <span class="nav-daftar-item__title">Pendaftaran Kepanitiaan</span>
+                  <span class="nav-daftar-item__desc">Panitia kegiatan &amp; event</span>
+                </span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mobile Menu Toggle Button -->
+        <button id="tombol-menu" class="xl:hidden nav-capsule__icon-btn" type="button" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="mobile-nav-panel">
+          <span class="material-symbols-outlined text-[22px]" id="mobile-menu-icon" aria-hidden="true">menu</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ticker Bar Warta (Tetap mengambang di bawah navbar kapsul saat di-scroll sampai ditutup tombol silang) -->
+  <div role="region" aria-label="Pengumuman berjalan" class="ticker-bar ticker-bar--capsule-fit" id="ticker-bar">
+    <div class="ticker-bar__inner">
+      <div class="flex items-center gap-2 overflow-hidden flex-1 min-w-0">
+        <div class="ticker-bar__badge-wrap">
+          <span class="ticker-bar__badge">Warta</span>
+        </div>
+        <div class="ticker-viewport relative flex-1 overflow-hidden min-w-0 flex items-center select-none">
+          <div class="ticker-track text-xs inline-flex items-center whitespace-nowrap will-change-transform" id="ticker-track">
+            <span class="px-2">Selamat datang di Portal Resmi HIMPALUBI UNIPAR Jember</span>
+            <span class="pemisah font-bold shrink-0">&bull;</span>
+            <span class="px-2">Informasi kegiatan dan pendaftaran anggota tersedia di website ini</span>
+          </div>
+        </div>
+      </div>
+      <button type="button" id="tombol-tutup-warta" class="ticker-bar__close" aria-label="Tutup bar pengumuman">
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile Slide-out Menu Panel (Submenu ringkas akordion agar Masuk Admin & Daftar Anggota selalu terbaca) -->
+  <div id="mobile-nav-panel" class="hidden xl:hidden nav-capsule__mobile-panel" aria-label="Menu Navigasi Mobile">
+    <nav class="nav-capsule__mobile-scroll" aria-label="Daftar Menu Mobile">
+      <a class="mobile-nav-item nav-capsule__mobile-link" data-page="beranda" href="index.html">Beranda</a>
+
+      <div class="nav-capsule__mobile-group" data-mobile-group="tentang">
+        <button type="button" class="nav-capsule__mobile-trigger" aria-expanded="false" aria-controls="mobile-sub-tentang" data-mobile-accordion="mobile-sub-tentang">
+          <span>Tentang Kami</span>
+          <span class="material-symbols-outlined nav-capsule__mobile-caret" aria-hidden="true">expand_more</span>
+        </button>
+        <div id="mobile-sub-tentang" class="nav-capsule__mobile-sub" hidden>
+          <a class="mobile-nav-item nav-capsule__mobile-sublink" data-page="tentang" href="tentang.html">Profil HIMPALUBI</a>
+          <a class="mobile-nav-item nav-capsule__mobile-sublink" data-page="struktur" href="struktur.html">Struktur dan Kepengurusan</a>
+          <a class="mobile-nav-item nav-capsule__mobile-sublink hidden" id="mobile-nav-oprec-pengurus" href="pendaftaran.html?jalur=oprec" hidden>Oprec Pengurus</a>
+          <a class="mobile-nav-item nav-capsule__mobile-sublink" data-page="program-kerja" href="program-kerja.html">Program Kerja</a>
+        </div>
+      </div>
+
+      <div class="nav-capsule__mobile-group" data-mobile-group="kegiatan">
+        <button type="button" class="nav-capsule__mobile-trigger" aria-expanded="false" aria-controls="mobile-sub-kegiatan" data-mobile-accordion="mobile-sub-kegiatan">
+          <span>Kegiatan</span>
+          <span class="material-symbols-outlined nav-capsule__mobile-caret" aria-hidden="true">expand_more</span>
+        </button>
+        <div id="mobile-sub-kegiatan" class="nav-capsule__mobile-sub" hidden>
+          <a class="mobile-nav-item nav-capsule__mobile-sublink" data-page="kegiatan" href="kegiatan.html">Kegiatan Terbaru</a>
+          <a class="mobile-nav-item nav-capsule__mobile-sublink" data-page="lomba" href="lomba.html">Info Lomba</a>
+          <a class="mobile-nav-item nav-capsule__mobile-sublink" data-page="galeri" href="galeri.html">Dokumentasi</a>
+        </div>
+      </div>
+
+      <div class="nav-capsule__mobile-group" data-mobile-group="organisasi">
+        <button type="button" class="nav-capsule__mobile-trigger" aria-expanded="false" aria-controls="mobile-sub-organisasi" data-mobile-accordion="mobile-sub-organisasi">
+          <span>Organisasi Kampus</span>
+          <span class="material-symbols-outlined nav-capsule__mobile-caret" aria-hidden="true">expand_more</span>
+        </button>
+        <div id="mobile-sub-organisasi" class="nav-capsule__mobile-sub" hidden>
+          <a class="mobile-nav-item nav-capsule__mobile-sublink" data-page="hmps" href="hmps.html">Direktori HMPS</a>
+          <a class="mobile-nav-item nav-capsule__mobile-sublink" data-page="kampus" href="kampus.html">Direktori UKM</a>
+        </div>
+      </div>
+
+      <a id="mobile-link-pendaftaran-langsung" class="mobile-nav-item nav-capsule__mobile-link" data-page="pendaftaran" href="pendaftaran.html">Pendaftaran</a>
+
+      <div id="mobile-group-pendaftaran" class="nav-capsule__mobile-group hidden" data-mobile-group="pendaftaran" hidden>
+        <button type="button" class="nav-capsule__mobile-trigger" aria-expanded="false" aria-controls="mobile-sub-pendaftaran" data-mobile-accordion="mobile-sub-pendaftaran">
+          <span>Pendaftaran</span>
+          <span class="material-symbols-outlined nav-capsule__mobile-caret" aria-hidden="true">expand_more</span>
+        </button>
+        <div id="mobile-sub-pendaftaran" class="nav-capsule__mobile-sub" hidden>
+          <a class="mobile-nav-item nav-capsule__mobile-sublink" data-page="pendaftaran" href="pendaftaran.html">Pendaftaran Anggota Baru</a>
+          <a id="mobile-daftar-item-oprec" class="mobile-nav-item nav-capsule__mobile-sublink hidden" data-page="oprec-pengurus" href="oprec-pengurus.html" hidden>OPREC Pengurus</a>
+          <a id="mobile-daftar-item-panitia" class="mobile-nav-item nav-capsule__mobile-sublink hidden" data-page="pendaftaran-kepanitiaan" href="pendaftaran-kepanitiaan.html" hidden>Pendaftaran Kepanitiaan</a>
+        </div>
+      </div>
+
+      <a class="mobile-nav-item nav-capsule__mobile-link" data-page="berita" href="berita.html">Berita</a>
+      <a class="mobile-nav-item nav-capsule__mobile-link" data-page="kontak" href="kontak.html">Kontak</a>
+    </nav>
+
+    <div class="nav-capsule__mobile-actions">
+      <a href="admin/login.html" class="nav-capsule__mobile-btn-outline">Masuk Admin</a>
+      <a href="pendaftaran.html" class="nav-capsule__mobile-btn-solid">Daftar Anggota</a>
+    </div>
+  </div>
+</header>
+
+<!-- Spacer div to keep page layout aligned cleanly below Floating Capsule Navbar & Warta -->
+<div class="navbar-spacer w-full" aria-hidden="true"></div>
+
+<!-- Mobile Bottom Navigation Bar (< 768px) with Glass Effect -->
+<nav class="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-surface-container-lowest/85 backdrop-blur-xl border-t border-surface-container-high px-2 py-1 flex items-center justify-around shadow-[0_-2px_12px_rgba(0,0,0,0.06)]" aria-label="Navigasi Bawah">
+  <a href="index.html" class="bottom-nav-item flex flex-col items-center justify-center min-w-[56px] min-h-[48px] py-1 text-secondary hover:text-primary-container" data-page="beranda">
+    <span aria-hidden="true" class="material-symbols-outlined text-[22px]">home</span>
+    <span class="text-[11px] mt-0.5">Beranda</span>
+  </a>
+  <a href="kegiatan.html" class="bottom-nav-item flex flex-col items-center justify-center min-w-[56px] min-h-[48px] py-1 text-secondary hover:text-primary-container" data-page="kegiatan">
+    <span aria-hidden="true" class="material-symbols-outlined text-[22px]">event</span>
+    <span class="text-[11px] mt-0.5">Kegiatan</span>
+  </a>
+  <a href="berita.html" class="bottom-nav-item flex flex-col items-center justify-center min-w-[56px] min-h-[48px] py-1 text-secondary hover:text-primary-container" data-page="berita">
+    <span aria-hidden="true" class="material-symbols-outlined text-[22px]">newspaper</span>
+    <span class="text-[11px] mt-0.5">Berita</span>
+  </a>
+  <a href="galeri.html" class="bottom-nav-item flex flex-col items-center justify-center min-w-[56px] min-h-[48px] py-1 text-secondary hover:text-primary-container" data-page="galeri">
+    <span aria-hidden="true" class="material-symbols-outlined text-[22px]">photo_library</span>
+    <span class="text-[11px] mt-0.5">Dokumentasi</span>
+  </a>
+</nav>
