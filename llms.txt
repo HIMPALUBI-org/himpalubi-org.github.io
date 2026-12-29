@@ -1,0 +1,33 @@
+# HIMPALUBI UNIPAR Jember
+
+> Situs resmi HIMPALUBI UNIPAR Jember (Himpunan Mahasiswa Pendidikan Luar Biasa), Fakultas Keguruan dan Ilmu Pendidikan, Universitas PGRI Argopuro Jember.
+
+Domain resmi: https://himpalubi-org.github.io/
+
+## Halaman Utama
+
+- [Beranda](https://himpalubi-org.github.io/): Ringkasan profil, agenda kegiatan terbaru, berita resmi, jaringan kampus, dan saluran aspirasi.
+- [Tentang Kami](https://himpalubi-org.github.io/tentang.html): Profil, sejarah, visi, misi, dan tujuan HIMPALUBI UNIPAR Jember.
+- [Struktur Kepengurusan](https://himpalubi-org.github.io/struktur.html): Bagan organisasi dan daftar pengurus HIMPALUBI per periode.
+- [Program Kerja](https://himpalubi-org.github.io/program-kerja.html): Daftar program kerja divisi HIMPALUBI.
+- [Kegiatan](https://himpalubi-org.github.io/kegiatan.html): Agenda seminar, workshop, pengabdian masyarakat, dan kegiatan mahasiswa PLB.
+- [Berita](https://himpalubi-org.github.io/berita.html): Rilis warta resmi, publikasi advokasi inklusif, dan pengumuman akademik.
+- [Info Lomba](https://himpalubi-org.github.io/lomba.html): Informasi lomba, kategori, juknis, dan tautan pendaftaran.
+- [Galeri](https://himpalubi-org.github.io/galeri.html): Dokumentasi foto kegiatan HIMPALUBI.
+- [Pendaftaran Anggota Baru](https://himpalubi-org.github.io/pendaftaran.html): Formulir pendaftaran anggota aktif HIMPALUBI UNIPAR Jember.
+- [OPREC Pengurus](https://himpalubi-org.github.io/oprec-pengurus.html): Informasi dan formulir Open Recruitment pengurus (sesuai jadwal aktif).
+- [Pendaftaran Kepanitiaan](https://himpalubi-org.github.io/pendaftaran-kepanitiaan.html): Pendaftaran kepanitiaan kegiatan HIMPALUBI (sesuai jadwal aktif).
+- [Pengumuman OPREC](https://himpalubi-org.github.io/pengumuman-oprec.html): Pengumuman resmi hasil seleksi yang telah dipublikasikan admin.
+- [Direktori HMPS](https://himpalubi-org.github.io/hmps.html): Daftar organisasi HMPS dan HMP di lingkungan UNIPAR Jember.
+- [Direktori UKM](https://himpalubi-org.github.io/kampus.html): Daftar UKM dan UKK di lingkungan UNIPAR Jember.
+- [Kontak](https://himpalubi-org.github.io/kontak.html): Alamat sekretariat, email, WhatsApp, dan saluran media sosial resmi.
+- [Kebijakan Privasi](https://himpalubi-org.github.io/privasi.html): Kebijakan pengelolaan data pribadi pada situs HIMPALUBI.
+
+## Identitas & Kanal Resmi
+
+- Institusi Induk: Universitas PGRI Argopuro Jember (FKIP - Pendidikan Luar Biasa)
+- Alamat Sekretariat: Gedung PKM Kampus 1 Universitas PGRI Argopuro Jember, Jl. Jawa No. 10, Jember, Jawa Timur
+- Instagram: https://www.instagram.com/hmps_himpalubi/
+- YouTube: https://www.youtube.com/@himpalubiunipar1032
+- TikTok: https://www.tiktok.com/@hmps_himpalubi
+- Peta Situs: https://himpalubi-org.github.io/sitemap.xml

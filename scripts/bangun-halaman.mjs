@@ -166,8 +166,19 @@ function bangunJsonLd(it) {
     datePublished: it.tanggalIso || undefined,
     author: it.penulis && !/^(admin|redaksi|administrator)$/i.test(it.penulis.trim())
       ? { "@type": "Person", name: it.penulis }
-      : { "@type": "Organization", name: NAMA_ORG, url: BASE },
-    publisher: { "@type": "Organization", name: NAMA_ORG, url: BASE, logo: { "@type": "ImageObject", url: BASE + "img/logo.png" } },
+      : { "@type": "Organization", "@id": BASE + "#organization", name: "HIMPALUBI UNIPAR Jember", url: BASE },
+    publisher: {
+      "@type": "Organization",
+      "@id": BASE + "#organization",
+      name: "HIMPALUBI UNIPAR Jember",
+      url: BASE,
+      logo: { "@type": "ImageObject", url: BASE + "img/logo.png", width: 320, height: 320 },
+      sameAs: [
+        "https://www.instagram.com/hmps_himpalubi/",
+        "https://www.youtube.com/@himpalubiunipar1032",
+        "https://www.tiktok.com/@hmps_himpalubi",
+      ],
+    },
     mainEntityOfPage: { "@type": "WebPage", "@id": it.url },
     inLanguage: "id-ID",
   };
@@ -342,7 +353,7 @@ function salinSitus() {
 
 // ---------- Sitemap, peta alamat, dan pengalihan detail.html ----------
 // Halaman tetap di root situs. Hanya berkas yang benar-benar ada di repo yang dimasukkan sitemap.
-const HALAMAN_UTAMA = ["index", "tentang", "kegiatan", "berita", "lomba", "struktur", "program-kerja", "galeri", "pendaftaran", "kontak", "kampus", "hmps", "privasi"];
+const HALAMAN_UTAMA = ["index", "tentang", "kegiatan", "berita", "lomba", "struktur", "program-kerja", "galeri", "pendaftaran", "oprec-pengurus", "pendaftaran-kepanitiaan", "pengumuman-oprec", "kontak", "kampus", "hmps", "privasi"];
 
 const tglDari = (iso) => (/^\d{4}-\d{2}-\d{2}/.test(iso || "") ? String(iso).slice(0, 10) : "");
 const tglTerbaru = (daftar) => daftar.filter(Boolean).sort().pop() || "";

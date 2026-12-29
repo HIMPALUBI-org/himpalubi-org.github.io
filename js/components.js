@@ -22,40 +22,39 @@ async function muatKomponen() {
   const headerSlot = document.getElementById("site-header-slot");
   const footerSlot = document.getElementById("site-footer-slot");
 
-  if (headerSlot) {
+  const [headerRes, footerRes] = await Promise.all([
+    headerSlot ? fetch(BASE + "partials/header.html?v=6.5").catch((e) => { console.error("Gagal memuat header", e); return null; }) : Promise.resolve(null),
+    footerSlot ? fetch(BASE + "partials/footer.html?v=6.3").catch((e) => { console.error("Gagal memuat footer", e); return null; }) : Promise.resolve(null),
+  ]);
+
+  if (headerSlot && headerRes && headerRes.ok) {
     try {
-      const res = await fetch(BASE + "partials/header.html?v=6.5");
-      if (res.ok) {
-        headerSlot.innerHTML = await res.text();
-        perbaikiJalurRelatif(headerSlot);
-        tandaiMenuAktif();
-        pasangHamburger();
-        pasangDropdown();
-        pasangTickerKontrol();
-        pasangScrollHeader();
-        if (typeof pasangPencarian === "function") pasangPencarian("tombol-search");
-        if (typeof muatTickerBerjalan === "function") muatTickerBerjalan();
-        if (typeof sinkronTautanOprec === "function") sinkronTautanOprec();
-        if (typeof sinkronMenuPendaftaran === "function") sinkronMenuPendaftaran();
-      }
+      headerSlot.innerHTML = await headerRes.text();
+      perbaikiJalurRelatif(headerSlot);
+      tandaiMenuAktif();
+      pasangHamburger();
+      pasangDropdown();
+      pasangTickerKontrol();
+      pasangScrollHeader();
+      if (typeof pasangPencarian === "function") pasangPencarian("tombol-search");
+      if (typeof muatTickerBerjalan === "function") muatTickerBerjalan();
+      if (typeof sinkronTautanOprec === "function") sinkronTautanOprec();
+      if (typeof sinkronMenuPendaftaran === "function") sinkronMenuPendaftaran();
     } catch (e) {
-      console.error("Gagal memuat header", e);
+      console.error("Gagal memproses header", e);
     }
   }
 
-  if (footerSlot) {
+  if (footerSlot && footerRes && footerRes.ok) {
     try {
-      const res = await fetch(BASE + "partials/footer.html?v=6.3");
-      if (res.ok) {
-        footerSlot.innerHTML = await res.text();
-        perbaikiJalurRelatif(footerSlot);
-        const elTahun = document.getElementById("tahun");
-        if (elTahun) elTahun.textContent = new Date().getFullYear();
-        if (typeof muatPengaturanFooter === "function") muatPengaturanFooter();
-        if (typeof muatJaringanKampus === "function") muatJaringanKampus();
-      }
+      footerSlot.innerHTML = await footerRes.text();
+      perbaikiJalurRelatif(footerSlot);
+      const elTahun = document.getElementById("tahun");
+      if (elTahun) elTahun.textContent = new Date().getFullYear();
+      if (typeof muatPengaturanFooter === "function") muatPengaturanFooter();
+      if (typeof muatJaringanKampus === "function") muatJaringanKampus();
     } catch (e) {
-      console.error("Gagal memuat footer", e);
+      console.error("Gagal memproses footer", e);
     }
   }
 }

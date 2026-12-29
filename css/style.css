@@ -558,6 +558,15 @@ h1, h2, h3, h4, h5, p, li, figcaption, blockquote { overflow-wrap: anywhere; }
   color: var(--on-primary, #FFFFFF);
 }
 
+#site-header-slot:empty {
+  display: block;
+  width: 100%;
+  min-height: 7.9rem;
+}
+body:has(.home-hero, .page-hero) #site-header-slot:empty {
+  background: var(--on-surface, #121C28);
+}
+
 .navbar-spacer {
   height: 5rem !important;
   width: 100% !important;
@@ -570,6 +579,9 @@ body.has-warta .navbar-spacer {
 }
 
 @media (min-width: 640px) {
+  #site-header-slot:empty {
+    min-height: 8.65rem;
+  }
   .navbar-spacer {
     height: 5.85rem !important;
   }
