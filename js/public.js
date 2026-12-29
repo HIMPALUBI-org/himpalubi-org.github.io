@@ -238,7 +238,7 @@ async function muatDetailKonten(elId, backLinkId) {
         <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
           <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold text-sm shadow-xs shrink-0 overflow-hidden">
-              <img src="img/logo.png" alt="HIMPALUBI" class="w-full h-full object-cover" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+              <img src="img/logo.png" alt="HIMPALUBI" class="w-full h-full object-cover" width="40" height="40" decoding="async" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
               <span class="hidden">HL</span>
             </div>
             <div>
@@ -278,7 +278,7 @@ async function muatDetailKonten(elId, backLinkId) {
       <div class="my-6 sm:my-8">
         ${data.foto_url ? `
           <div class="rounded-2xl sm:rounded-3xl overflow-hidden shadow-sm border border-surface-container bg-surface-container">
-            <img src="${urlGambarAman(data.foto_url)}" alt="Dokumentasi ${escapeHtml(data.judul)}" class="w-full h-auto max-h-[520px] object-cover" loading="lazy" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+            <img src="${urlGambarAman(data.foto_url)}" alt="Dokumentasi ${escapeHtml(data.judul)}" class="w-full h-auto max-h-[520px] object-cover" loading="lazy" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" decoding="async">
             <div class="hidden w-full h-64 flex flex-col items-center justify-center bg-gradient-to-br from-surface-container to-surface-container-high text-secondary p-6 text-center">
               <span aria-hidden="true" class="material-symbols-outlined text-[48px] text-primary-container mb-2">image</span>
               <p class="text-sm font-bold text-on-surface">Dokumentasi Arsip HIMPALUBI UNIPAR</p>
@@ -355,7 +355,7 @@ async function muatDetailKonten(elId, backLinkId) {
       <!-- Author Signature Box -->
       <footer class="pt-8 flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-5 bg-surface-container-low/60 rounded-2xl p-5 sm:p-6 mt-8 border border-surface-container">
         <div class="w-14 h-14 rounded-full bg-surface-container-lowest p-2 border border-primary/20 shadow-xs shrink-0 flex items-center justify-center">
-          <img src="img/logo.png" alt="Logo HIMPALUBI" class="w-full h-full object-contain">
+          <img src="img/logo.png" alt="Logo HIMPALUBI" class="w-full h-full object-contain" width="56" height="56" loading="lazy" decoding="async">
         </div>
         <div class="flex-1 text-center sm:text-left">
           <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1.5">
@@ -482,7 +482,7 @@ async function muatRekomendasiTerkait(currentId, kategori) {
       <article class="bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm hover:shadow-md border border-surface-container transition-all duration-300 flex flex-col sm:flex-row group">
         <div class="sm:w-36 sm:min-w-[144px] h-36 sm:h-auto bg-surface-container overflow-hidden relative shrink-0">
           ${item.foto_url ? `
-            <img src="${urlGambarAman(item.foto_url)}" alt="${escapeHtml(item.judul)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+            <img src="${urlGambarAman(item.foto_url)}" alt="${escapeHtml(item.judul)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" decoding="async">
           ` : ''}
           <div class="${item.foto_url ? 'hidden ' : ''}w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-surface-container-low to-surface-container text-secondary p-3 text-center">
             <div class="w-8 h-8 rounded-xl bg-primary-fixed text-primary flex items-center justify-center mb-1">
@@ -549,7 +549,7 @@ async function muatKegiatanTerbaru(elId) {
       <article class="bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 flex flex-col border border-surface-container group">
         <div class="relative h-48 bg-surface-container overflow-hidden flex items-center justify-center">
           ${item.foto_url ? `
-            <img src="${urlGambarAman(item.foto_url)}" alt="Foto ${escapeHtml(item.judul)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+            <img src="${urlGambarAman(item.foto_url)}" alt="Foto ${escapeHtml(item.judul)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" decoding="async">
           ` : ''}
           <div class="${item.foto_url ? 'hidden ' : ''}w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-surface-container-low to-surface-container text-secondary p-4 text-center select-none">
             <div class="w-12 h-12 rounded-2xl bg-primary-fixed text-primary flex items-center justify-center mb-2 shadow-xs">
@@ -650,7 +650,7 @@ async function muatHalamanKegiatan(gridId = "daftar-kegiatan-grid", featuredSect
         <!-- Media Column -->
         <div class="lg:col-span-5 relative min-h-[280px] sm:min-h-[340px] lg:min-h-full bg-surface-container flex items-center justify-center overflow-hidden">
           ${fItem.foto_url ? `
-            <img class="w-full h-full object-cover" alt="${escapeHtml(fItem.judul)}" src="${urlGambarAman(fItem.foto_url)}" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+            <img class="w-full h-full object-cover" alt="${escapeHtml(fItem.judul)}" src="${urlGambarAman(fItem.foto_url)}" loading="lazy" decoding="async" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
           ` : ''}
           <div class="${fItem.foto_url ? 'hidden ' : ''}w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-surface-container-low to-surface-container text-secondary p-6 text-center select-none">
             <div class="w-14 h-14 rounded-2xl bg-primary-fixed text-primary flex items-center justify-center mb-3 shadow-sm">
@@ -731,7 +731,7 @@ async function muatHalamanKegiatan(gridId = "daftar-kegiatan-grid", featuredSect
       <div>
         <div class="relative h-48 w-full overflow-hidden bg-surface-container flex items-center justify-center">
           ${item.foto_url ? `
-            <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" alt="${escapeHtml(item.judul)}" src="${urlGambarAman(item.foto_url)}" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+            <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" alt="${escapeHtml(item.judul)}" src="${urlGambarAman(item.foto_url)}" loading="lazy" decoding="async" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
           ` : ''}
           <div class="${item.foto_url ? 'hidden ' : ''}w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-surface-container-low to-surface-container text-secondary p-4 text-center select-none">
             <div class="w-12 h-12 rounded-2xl bg-primary-fixed text-primary flex items-center justify-center mb-2 shadow-xs">
@@ -861,7 +861,7 @@ async function muatHalamanBerita(gridId = "news-grid-container", featuredId = "f
         <!-- Media Visual Block -->
         <div class="lg:col-span-6 relative min-h-[340px] sm:min-h-[400px] lg:min-h-[460px] flex flex-col justify-between p-6 sm:p-8 bg-surface-variant overflow-hidden">
           ${latestItem.foto_url ? `
-            <img class="absolute inset-0 w-full h-full object-cover" src="${urlGambarAman(latestItem.foto_url)}" alt="${escapeHtml(latestItem.judul)}" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+            <img class="absolute inset-0 w-full h-full object-cover" src="${urlGambarAman(latestItem.foto_url)}" alt="${escapeHtml(latestItem.judul)}" loading="lazy" decoding="async" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
           ` : ''}
           <div class="${latestItem.foto_url ? 'hidden ' : ''}absolute inset-0 w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-surface-container to-surface-container-high text-secondary p-8 text-center select-none">
             <div class="w-16 h-16 rounded-3xl bg-primary-fixed text-primary flex items-center justify-center mb-3 shadow-sm">
@@ -963,7 +963,7 @@ async function muatHalamanBerita(gridId = "news-grid-container", featuredId = "f
       <div class="flex flex-col gap-3.5">
         <div class="relative w-full h-48 rounded-xl overflow-hidden bg-surface-container">
           ${item.foto_url ? `
-            <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" alt="${escapeHtml(item.judul)}" src="${urlGambarAman(item.foto_url)}" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+            <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" alt="${escapeHtml(item.judul)}" src="${urlGambarAman(item.foto_url)}" loading="lazy" decoding="async" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
           ` : ''}
           <div class="${item.foto_url ? 'hidden ' : ''}w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-surface-container-low to-surface-container text-secondary p-4 text-center select-none">
             <div class="w-12 h-12 rounded-2xl bg-primary-fixed text-primary flex items-center justify-center mb-2 shadow-xs">
@@ -1205,7 +1205,7 @@ async function muatBeritaKartu(elId, batas) {
         <article class="news-editorial__lead">
           <a href="detail.html?id=${encodeURIComponent(utama.id)}&kategori=Berita" class="news-editorial__lead-media block" aria-label="Baca ${escapeHtml(utama.judul)}">
             ${utama.foto_url ? `
-              <img src="${urlGambarAman(utama.foto_url)}" alt="Foto ${escapeHtml(utama.judul)}" loading="lazy" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+              <img src="${urlGambarAman(utama.foto_url)}" alt="Foto ${escapeHtml(utama.judul)}" loading="lazy" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" decoding="async">
             ` : ""}
             <div class="${utama.foto_url ? "hidden " : ""}w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-surface-container-low to-surface-container text-secondary p-6 text-center select-none">
               <div class="w-12 h-12 rounded-2xl bg-primary-fixed text-primary flex items-center justify-center mb-2 shadow-xs">
@@ -1242,7 +1242,7 @@ async function muatBeritaKartu(elId, batas) {
             <a href="detail.html?id=${encodeURIComponent(item.id)}&kategori=Berita" class="news-editorial__item">
               <div class="news-editorial__thumb">
                 ${item.foto_url ? `
-                  <img src="${urlGambarAman(item.foto_url)}" alt="Foto ${escapeHtml(item.judul)}" loading="lazy" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+                  <img src="${urlGambarAman(item.foto_url)}" alt="Foto ${escapeHtml(item.judul)}" loading="lazy" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" decoding="async">
                 ` : ""}
                 <div class="${item.foto_url ? "hidden " : ""}w-full h-full flex items-center justify-center bg-surface-container-low text-primary">
                   <span aria-hidden="true" class="material-symbols-outlined text-[24px]">newspaper</span>
@@ -1269,7 +1269,7 @@ async function muatBeritaKartu(elId, batas) {
       <article class="bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 flex flex-col border border-surface-container group">
         <div class="relative h-48 bg-surface-container overflow-hidden flex items-center justify-center">
           ${item.foto_url ? `
-            <img src="${urlGambarAman(item.foto_url)}" alt="Foto ${escapeHtml(item.judul)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+            <img src="${urlGambarAman(item.foto_url)}" alt="Foto ${escapeHtml(item.judul)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" decoding="async">
           ` : ''}
           <div class="${item.foto_url ? 'hidden ' : ''}w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-surface-container-low to-surface-container text-secondary p-4 text-center select-none">
             <div class="w-12 h-12 rounded-2xl bg-primary-fixed text-primary flex items-center justify-center mb-2 shadow-xs">
@@ -1413,7 +1413,7 @@ async function muatPengurusBeranda(elId = "pengurus-beranda-grid", batas = 5) {
       const isPucuk = idx === 0 || (p.jabatan && p.jabatan.toLowerCase().includes("ketua umum"));
       const initialName = initial(p.nama);
       const photoHtml = p.foto_url
-        ? `<img src="${urlGambarAman(p.foto_url)}" alt="Foto ${escapeHtml(p.nama)}" class="w-full h-full object-cover rounded-full" loading="lazy" onerror="this.hidden=true; this.nextElementSibling.hidden=false;"><div hidden class="w-full h-full rounded-full ${isPucuk ? 'bg-primary-fixed text-primary-container' : 'bg-surface-container-high text-on-surface'} flex items-center justify-center font-bold text-lg sm:text-xl">${initialName}</div>`
+        ? `<img src="${urlGambarAman(p.foto_url)}" alt="Foto ${escapeHtml(p.nama)}" class="w-full h-full object-cover rounded-full" loading="lazy" onerror="this.hidden=true; this.nextElementSibling.hidden=false;" decoding="async"><div hidden class="w-full h-full rounded-full ${isPucuk ? 'bg-primary-fixed text-primary-container' : 'bg-surface-container-high text-on-surface'} flex items-center justify-center font-bold text-lg sm:text-xl">${initialName}</div>`
         : `<div class="w-full h-full rounded-full ${isPucuk ? 'bg-primary-fixed text-primary-container' : 'bg-surface-container-high text-on-surface'} flex items-center justify-center font-bold text-lg sm:text-xl">${initialName}</div>`;
 
       return `
@@ -1450,7 +1450,7 @@ function kartuAnggota(a, unggulan, kep) {
   const initialName = initial(a.nama);
   const fallback = `<span aria-hidden="true">${initialName}</span>`;
   const photoHtml = a.foto_url
-    ? `<img src="${urlGambarAman(a.foto_url)}" alt="Foto ${escapeHtml(a.nama)}" loading="lazy" onerror="this.hidden=true; this.nextElementSibling.hidden=false;"><span hidden aria-hidden="true">${initialName}</span>`
+    ? `<img src="${urlGambarAman(a.foto_url)}" alt="Foto ${escapeHtml(a.nama)}" loading="lazy" onerror="this.hidden=true; this.nextElementSibling.hidden=false;" decoding="async"><span hidden aria-hidden="true">${initialName}</span>`
     : fallback;
 
   let peran = escapeHtml(a.jabatan || "Anggota");
@@ -1803,7 +1803,7 @@ async function muatGaleriHalaman(elId) {
   el.innerHTML = data.map((g, i) => {
     const wide = data.length >= 5 && i === 0 ? " galeri-tile--wide" : "";
     const judul = g.judul || "";
-    const gambar = g.foto_url ? `<img src="${urlGambarAman(g.foto_url)}" alt="${escapeHtml(judul || "Foto galeri")}" loading="lazy" onerror="this.hidden=true; this.nextElementSibling.hidden=false;">` : "";
+    const gambar = g.foto_url ? `<img src="${urlGambarAman(g.foto_url)}" alt="${escapeHtml(judul || "Foto galeri")}" loading="lazy" onerror="this.hidden=true; this.nextElementSibling.hidden=false;" decoding="async">` : "";
     const kosong = `<div class="galeri-tile__kosong"${g.foto_url ? " hidden" : ""}>
         <span aria-hidden="true" class="material-symbols-outlined">photo_camera</span>
         <span>Foto belum tersedia</span>
@@ -1873,7 +1873,7 @@ async function muatGaleriBeranda(elId = "galeri-beranda-grid", batas = 4) {
     ${buka}
     ${infoTautan ? htmlLencanaTautan(infoTautan) : ''}
       ${item.foto_url ? `
-        <img src="${urlGambarAman(item.foto_url)}" alt="${escapeHtml(item.judul || 'Dokumentasi Kegiatan')}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+        <img src="${urlGambarAman(item.foto_url)}" alt="${escapeHtml(item.judul || 'Dokumentasi Kegiatan')}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" decoding="async">
       ` : ''}
       <div class="${item.foto_url ? 'hidden ' : ''}w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-surface-container-low to-surface-container text-secondary p-4 text-center select-none">
         <div class="w-12 h-12 rounded-2xl bg-primary-fixed text-primary flex items-center justify-center mb-2 shadow-xs">
@@ -2309,7 +2309,7 @@ async function muatTestimoniBeranda(elId) {
       <blockquote class="text-body-md text-on-surface leading-relaxed">&ldquo;${escapeHtml(t.isi)}&rdquo;</blockquote>
       <figcaption class="flex items-center gap-3">
         <div class="w-11 h-11 rounded-full overflow-hidden bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-bold shrink-0">
-          ${t.foto_url ? `<img src="${urlGambarAman(t.foto_url)}" alt="" class="w-full h-full object-cover" loading="lazy" onerror="this.remove()">` : escapeHtml(initial(t.nama))}
+          ${t.foto_url ? `<img src="${urlGambarAman(t.foto_url)}" alt="" class="w-full h-full object-cover" loading="lazy" onerror="this.remove()" decoding="async">` : escapeHtml(initial(t.nama))}
         </div>
         <div class="min-w-0">
           <div class="text-label-md font-semibold text-on-surface">${escapeHtml(t.nama)}</div>
@@ -3929,7 +3929,7 @@ function htmlUkmKampus(daftar, expandable = false) {
     const penjelasan = String(u.keterangan || "").trim();
     const idDetail = "ukm-detail-" + String(u.id || index).replace(/[^A-Za-z0-9_-]/g, "");
     const logoIsi = logo
-      ? `<img src="${escapeHtml(logo)}" alt="" data-fallback-text="${escapeHtml(inisialNama(u.nama))}" class="ukm-logo__gambar" loading="lazy" width="64" height="64">`
+      ? `<img src="${escapeHtml(logo)}" alt="" data-fallback-text="${escapeHtml(inisialNama(u.nama))}" class="ukm-logo__gambar" loading="lazy" width="64" height="64" decoding="async">`
       : escapeHtml(inisialNama(u.nama));
     const logoMarkup = expandable
       ? `<span class="ukm-logo" aria-hidden="true">${logoIsi}</span>`
@@ -4238,7 +4238,7 @@ async function muatHalamanLomba() {
       <a class="lomba-kembali" href="lomba.html">&larr; Semua lomba</a>
       <section>
         <span class="lomba-status ${st.kelas}">${escapeHtml(st.teks)}</span>
-        ${poster ? `<img class="lomba-poster" src="${poster}" alt="Poster ${escapeHtml(l.judul)}" loading="lazy">` : ""}
+        ${poster ? `<img class="lomba-poster" src="${poster}" alt="Poster ${escapeHtml(l.judul)}" loading="lazy" decoding="async">` : ""}
         ${htmlMetaLomba(l)}
       </section>
       ${l.deskripsi ? `<section><h2>Tentang lomba</h2>${paragrafLomba(l.deskripsi)}</section>` : ""}

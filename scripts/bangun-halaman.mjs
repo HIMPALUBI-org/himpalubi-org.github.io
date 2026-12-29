@@ -211,7 +211,7 @@ function bangunArtikel(it) {
 
   const foto = it.gambar
     ? `<div class="rounded-2xl sm:rounded-3xl overflow-hidden shadow-sm border border-surface-container bg-surface-container">
-        <img src="${esc(it.gambar)}" alt="Dokumentasi ${esc(it.judul)}" class="w-full h-auto max-h-[520px] object-cover" fetchpriority="high">
+        <img src="${esc(it.gambar)}" alt="Dokumentasi ${esc(it.judul)}" class="w-full h-auto max-h-[520px] object-cover" fetchpriority="high" decoding="async">
         <div class="py-2.5 px-4 bg-surface-container-low text-xs text-secondary flex flex-wrap items-center justify-between gap-2 border-t border-surface-container">
           <span class="flex items-center gap-1.5 font-medium text-on-surface/80"><span class="material-symbols-outlined text-[15px] text-primary-container" aria-hidden="true">photo_camera</span>Dokumentasi</span>
           <span class="text-secondary">HIMPALUBI FKIP UNIPAR</span>
@@ -316,7 +316,7 @@ ${isiHtml}
 function bangunKartuTerkait(it) {
   const kategori = it.adalahKegiatan ? "Kegiatan" : "Berita";
   const gambar = it.gambar
-    ? `<img src="${esc(it.gambar)}" alt="" class="w-full h-full object-cover" loading="lazy">`
+    ? `<img src="${esc(it.gambar)}" alt="" class="w-full h-full object-cover" loading="lazy" decoding="async">`
     : `<div class="w-full h-full flex items-center justify-center bg-gradient-to-br from-surface-container-low to-surface-container text-primary"><span aria-hidden="true" class="material-symbols-outlined text-[28px]">newspaper</span></div>`;
   return `<article class="bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm hover:shadow-md border border-surface-container transition-all duration-300 flex flex-col sm:flex-row group">
         <div class="sm:w-36 sm:min-w-[144px] h-36 sm:h-auto bg-surface-container overflow-hidden shrink-0">${gambar}</div>
