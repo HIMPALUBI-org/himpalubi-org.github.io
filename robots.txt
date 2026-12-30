@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /admin/
+Disallow: /sql/
+Disallow: /tests/
 
 Sitemap: https://himpalubi-org.github.io/sitemap.xml

@@ -577,7 +577,7 @@ body.admin-shell {
 
 @media (min-width: 1024px) {
   .admin-stat-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1rem;
   }
 }
@@ -1153,19 +1153,19 @@ body.admin-shell {
 
 @media (min-width: 1280px) {
   .admin-stat-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 0.85rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.05rem;
   }
   .admin-stat-card {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.75rem;
-    padding: 1rem 1.05rem;
+    flex-direction: row;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.15rem 1.35rem;
   }
   .admin-stat-card__icon {
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 0.8rem;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 0.9rem;
   }
 }
 
@@ -2180,16 +2180,23 @@ a.admin-reg-kpi:hover {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.15rem 0.55rem;
+  padding: 0.18rem 0.6rem;
   border-radius: 9999px;
   font-size: 0.6875rem;
   font-weight: 600;
   color: var(--adm-secondary);
-  background: var(--adm-surface-low);
+  background: #F1F5F9;
+  border: 1px solid #E2E8F0;
   white-space: nowrap;
 }
 
-.adm-chat-live-pill::before {
+.adm-chat-live-pill.is-online {
+  background: #ECFDF5;
+  border-color: #A7F3D0;
+  color: #047857;
+}
+
+.adm-chat-live-pill.is-online::before {
   content: "";
   width: 6px;
   height: 6px;
@@ -3157,8 +3164,8 @@ a.admin-reg-kpi:hover {
   content: "";
   position: absolute;
   inset: auto 0 0 0;
-  height: 3px;
-  background: linear-gradient(90deg, #C8102E 0%, #FFDAD8 55%, transparent 100%);
+  height: 2px;
+  background: linear-gradient(90deg, rgba(200, 16, 46, 0.8) 0%, rgba(255, 218, 216, 0.45) 45%, transparent 100%);
   pointer-events: none;
 }
 
@@ -4347,4 +4354,358 @@ a.admin-reg-kpi:hover {
   border-color: var(--adm-primary);
 }
 
+/* =========================================================
+   HIMPALUBI ADMIN 2.2 — REALTIME PRESENCE & VISUAL POLISH
+   Patuh penuh pada DESIGN.MD: #9E001F, #C8102E, #121C28,
+   #5C5E66, #F8F9FF, #FFFFFF + status semantik emerald/amber
+   ========================================================= */
 
+/* ---------- 1. Global Admin Surface & Modern Depth ---------- */
+body.admin-shell {
+  background:
+    radial-gradient(circle at 0% 0%, rgba(229, 238, 255, 0.72) 0%, transparent 42%),
+    radial-gradient(circle at 100% 0%, rgba(255, 218, 216, 0.28) 0%, transparent 38%),
+    var(--adm-surface);
+}
+
+#admin-sidebar.admin-sidebar {
+  border-right: 1px solid #D9E3F4;
+  box-shadow: 0 20px 44px -22px rgba(18, 28, 40, 0.22);
+}
+
+.admin-nav-link[aria-current="page"] {
+  background: linear-gradient(135deg, var(--adm-primary) 0%, var(--adm-primary-container) 100%) !important;
+  box-shadow: 0 10px 22px -8px rgba(158, 0, 31, 0.48);
+}
+
+#admin-top-navbar.admin-top-navbar {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: #D9E3F4;
+  box-shadow: 0 14px 32px -16px rgba(18, 28, 40, 0.16), 0 1px 0 rgba(255, 255, 255, 0.9) inset;
+}
+
+.admin-overview-hero {
+  background: linear-gradient(128deg, #121C28 0%, #1B2A3C 48%, #9E001F 92%, #C8102E 100%);
+  box-shadow: 0 20px 42px -18px rgba(18, 28, 40, 0.48);
+}
+
+.admin-overview-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 14% 20%, rgba(200, 16, 46, 0.26) 0%, transparent 45%);
+  pointer-events: none;
+}
+
+.admin-stat-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #DCE6F7;
+  box-shadow: 0 6px 20px -12px rgba(18, 28, 40, 0.12), 0 1px 2px rgba(18, 28, 40, 0.03);
+}
+
+.admin-stat-card::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--adm-surface-container) 0%, transparent 100%);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.admin-stat-card:hover::after {
+  opacity: 1;
+  background: linear-gradient(90deg, var(--adm-primary) 0%, var(--adm-primary-container) 55%, transparent 100%);
+}
+
+.admin-stat-card:nth-child(2n):not(.admin-stat-card--accent) .admin-stat-card__icon {
+  background: var(--adm-on-surface);
+  color: var(--adm-on-primary);
+  box-shadow: 0 6px 14px -6px rgba(18, 28, 40, 0.35);
+}
+
+.admin-stat-card:nth-child(3n+1):not(.admin-stat-card--accent) .admin-stat-card__icon {
+  background: var(--adm-surface-low);
+  color: var(--adm-on-surface);
+  border: 1px solid var(--adm-surface-high);
+}
+
+.admin-stat-card--accent {
+  border-color: rgba(158, 0, 31, 0.24);
+  background: linear-gradient(145deg, #FFFFFF 42%, #FFF1F2 100%);
+}
+
+.admin-panel {
+  border: 1px solid #DCE6F7 !important;
+  box-shadow: 0 8px 26px -16px rgba(18, 28, 40, 0.14), 0 1px 3px rgba(18, 28, 40, 0.03) !important;
+}
+
+.admin-section .bg-surface-container-lowest.rounded-2xl {
+  border-color: #DCE6F7;
+  box-shadow: 0 8px 24px -16px rgba(18, 28, 40, 0.12), 0 1px 3px rgba(18, 28, 40, 0.03);
+}
+
+.admin-section table thead tr {
+  background: linear-gradient(180deg, #F3F7FF 0%, #EEF4FF 100%);
+}
+
+.admin-section table thead th {
+  color: var(--adm-on-surface);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.admin-section table tbody tr:hover {
+  background: #F8FAFF;
+}
+
+.adm-btn-primary {
+  background: linear-gradient(135deg, var(--adm-primary) 0%, var(--adm-primary-container) 100%);
+  box-shadow: 0 6px 16px -6px rgba(158, 0, 31, 0.45);
+}
+
+.adm-btn-primary:hover {
+  box-shadow: 0 10px 22px -8px rgba(158, 0, 31, 0.55);
+}
+
+/* ---------- 2. Offline / Online Strict Visual Presence System ---------- */
+@keyframes admOnlinePulse {
+  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
+  70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+
+.adm-presence-dot {
+  animation: admOnlinePulse 2.4s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-presence-dot {
+    animation: none;
+  }
+}
+
+.adm-chat-room-avatar.is-offline,
+.adm-chat-header-avatar.is-offline {
+  background: linear-gradient(135deg, #64748B 0%, #475569 100%);
+  box-shadow: 0 4px 10px -6px rgba(18, 28, 40, 0.25);
+}
+
+.adm-chat-room-desc.is-online-text {
+  color: #047857;
+  font-weight: 600;
+}
+
+.adm-chat-status-pill.is-offline {
+  background: #F1F5F9;
+  border-color: #E2E8F0;
+  color: var(--adm-secondary);
+}
+
+.adm-chat-status-pill.is-offline .adm-chat-status-dot {
+  display: none;
+}
+
+.adm-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.26rem 0.72rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.adm-status-badge--online {
+  background: #ECFDF5;
+  border-color: #A7F3D0;
+  color: #047857;
+}
+
+.adm-status-badge--offline {
+  background: #F1F5F9;
+  border-color: #E2E8F0;
+  color: var(--adm-secondary);
+}
+
+.adm-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: #10B981;
+  flex-shrink: 0;
+}
+
+/* Strip Admin di Sidebar Chat */
+.adm-presence-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.65rem 0.7rem;
+  border-radius: 0.95rem;
+  background: var(--adm-surface);
+  border: 1px solid var(--adm-surface-container);
+}
+
+.adm-presence-strip[hidden] {
+  display: none;
+}
+
+.adm-presence-strip__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--adm-on-surface);
+  letter-spacing: 0.02em;
+}
+
+.adm-presence-strip__count {
+  font-weight: 600;
+  color: var(--adm-secondary);
+}
+
+.adm-presence-strip__count.is-online {
+  color: #047857;
+}
+
+.adm-presence-strip__list {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  overflow-x: auto;
+  padding-bottom: 0.15rem;
+  scrollbar-width: thin;
+}
+
+.adm-presence-chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 3.35rem;
+  max-width: 4.1rem;
+  padding: 0.25rem 0.2rem;
+  border-radius: 0.75rem;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease;
+}
+
+span.adm-presence-chip {
+  cursor: default;
+}
+
+button.adm-presence-chip:hover {
+  background: var(--adm-surface-container);
+}
+
+.adm-presence-chip__avatar {
+  position: relative;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #FFFFFF;
+  background: linear-gradient(135deg, #64748B 0%, #475569 100%);
+  box-shadow: 0 2px 6px rgba(18, 28, 40, 0.12);
+}
+
+.adm-presence-chip.is-online .adm-presence-chip__avatar {
+  background: linear-gradient(135deg, var(--adm-primary) 0%, var(--adm-primary-container) 100%);
+  box-shadow: 0 4px 10px -4px rgba(158, 0, 31, 0.45);
+}
+
+.adm-presence-chip__name {
+  width: 100%;
+  font-size: 0.65625rem;
+  font-weight: 600;
+  color: var(--adm-secondary);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.adm-presence-chip.is-online .adm-presence-chip__name {
+  color: var(--adm-on-surface);
+}
+
+/* Panel Status Tim Admin di Ringkasan */
+.adm-presence-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.adm-presence-row {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 0.7rem;
+  border-radius: 0.9rem;
+  border: 1px solid var(--adm-surface-container);
+  background: var(--adm-surface);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.adm-presence-row.is-online {
+  background: #FFFFFF;
+  border-color: #BBF7D0;
+}
+
+.adm-presence-row__avatar,
+.adm-table-avatar {
+  position: relative;
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #FFFFFF;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #64748B 0%, #475569 100%);
+}
+
+.adm-presence-row.is-online .adm-presence-row__avatar,
+.adm-table-avatar.is-online {
+  background: linear-gradient(135deg, var(--adm-primary) 0%, var(--adm-primary-container) 100%);
+  box-shadow: 0 4px 10px -4px rgba(158, 0, 31, 0.4);
+}
+
+.adm-presence-row__info {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.adm-presence-row__name {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--adm-on-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.adm-presence-row__role {
+  font-size: 0.6875rem;
+  color: var(--adm-secondary);
+}

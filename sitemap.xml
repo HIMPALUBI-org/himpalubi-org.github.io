@@ -1,19 +1,132 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://himpalubi-org.github.io/</loc><lastmod>2026-12-22</lastmod></url>
-  <url><loc>https://himpalubi-org.github.io/tentang.html</loc><lastmod>2026-12-22</lastmod></url>
-  <url><loc>https://himpalubi-org.github.io/kegiatan.html</loc><lastmod>2026-12-22</lastmod></url>
-  <url><loc>https://himpalubi-org.github.io/berita.html</loc><lastmod>2026-12-22</lastmod></url>
-  <url><loc>https://himpalubi-org.github.io/lomba.html</loc><lastmod>2026-12-22</lastmod></url>
-  <url><loc>https://himpalubi-org.github.io/struktur.html</loc><lastmod>2026-12-22</lastmod></url>
-  <url><loc>https://himpalubi-org.github.io/program-kerja.html</loc><lastmod>2026-12-22</lastmod></url>
-  <url><loc>https://himpalubi-org.github.io/galeri.html</loc><lastmod>2026-12-22</lastmod></url>
-  <url><loc>https://himpalubi-org.github.io/pendaftaran.html</loc><lastmod>2026-12-15</lastmod></url>
-  <url><loc>https://himpalubi-org.github.io/oprec-pengurus.html</loc><lastmod>2026-12-22</lastmod></url>
-  <url><loc>https://himpalubi-org.github.io/pendaftaran-kepanitiaan.html</loc><lastmod>2026-12-22</lastmod></url>
-  <url><loc>https://himpalubi-org.github.io/pengumuman-oprec.html</loc><lastmod>2026-12-22</lastmod></url>
-  <url><loc>https://himpalubi-org.github.io/kontak.html</loc><lastmod>2026-12-22</lastmod></url>
-  <url><loc>https://himpalubi-org.github.io/kampus.html</loc><lastmod>2026-12-22</lastmod></url>
-  <url><loc>https://himpalubi-org.github.io/hmps.html</loc><lastmod>2026-12-22</lastmod></url>
-  <url><loc>https://himpalubi-org.github.io/privasi.html</loc><lastmod>2026-12-22</lastmod></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://himpalubi-org.github.io/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="id" href="https://himpalubi-org.github.io/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://himpalubi-org.github.io/" />
+  </url>
+  <url>
+    <loc>https://himpalubi-org.github.io/tentang.html</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="id" href="https://himpalubi-org.github.io/tentang.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://himpalubi-org.github.io/tentang.html" />
+  </url>
+  <url>
+    <loc>https://himpalubi-org.github.io/berita.html</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="id" href="https://himpalubi-org.github.io/berita.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://himpalubi-org.github.io/berita.html" />
+  </url>
+  <url>
+    <loc>https://himpalubi-org.github.io/kegiatan.html</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="id" href="https://himpalubi-org.github.io/kegiatan.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://himpalubi-org.github.io/kegiatan.html" />
+  </url>
+  <url>
+    <loc>https://himpalubi-org.github.io/struktur.html</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="id" href="https://himpalubi-org.github.io/struktur.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://himpalubi-org.github.io/struktur.html" />
+  </url>
+  <url>
+    <loc>https://himpalubi-org.github.io/program-kerja.html</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="id" href="https://himpalubi-org.github.io/program-kerja.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://himpalubi-org.github.io/program-kerja.html" />
+  </url>
+  <url>
+    <loc>https://himpalubi-org.github.io/lomba.html</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="id" href="https://himpalubi-org.github.io/lomba.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://himpalubi-org.github.io/lomba.html" />
+  </url>
+  <url>
+    <loc>https://himpalubi-org.github.io/galeri.html</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="id" href="https://himpalubi-org.github.io/galeri.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://himpalubi-org.github.io/galeri.html" />
+  </url>
+  <url>
+    <loc>https://himpalubi-org.github.io/pendaftaran.html</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="id" href="https://himpalubi-org.github.io/pendaftaran.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://himpalubi-org.github.io/pendaftaran.html" />
+  </url>
+  <url>
+    <loc>https://himpalubi-org.github.io/oprec-pengurus.html</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="id" href="https://himpalubi-org.github.io/oprec-pengurus.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://himpalubi-org.github.io/oprec-pengurus.html" />
+  </url>
+  <url>
+    <loc>https://himpalubi-org.github.io/pendaftaran-kepanitiaan.html</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="id" href="https://himpalubi-org.github.io/pendaftaran-kepanitiaan.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://himpalubi-org.github.io/pendaftaran-kepanitiaan.html" />
+  </url>
+  <url>
+    <loc>https://himpalubi-org.github.io/pengumuman-oprec.html</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="id" href="https://himpalubi-org.github.io/pengumuman-oprec.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://himpalubi-org.github.io/pengumuman-oprec.html" />
+  </url>
+  <url>
+    <loc>https://himpalubi-org.github.io/kontak.html</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="id" href="https://himpalubi-org.github.io/kontak.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://himpalubi-org.github.io/kontak.html" />
+  </url>
+  <url>
+    <loc>https://himpalubi-org.github.io/hmps.html</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="id" href="https://himpalubi-org.github.io/hmps.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://himpalubi-org.github.io/hmps.html" />
+  </url>
+  <url>
+    <loc>https://himpalubi-org.github.io/kampus.html</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="id" href="https://himpalubi-org.github.io/kampus.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://himpalubi-org.github.io/kampus.html" />
+  </url>
+  <url>
+    <loc>https://himpalubi-org.github.io/privasi.html</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.4</priority>
+    <xhtml:link rel="alternate" hreflang="id" href="https://himpalubi-org.github.io/privasi.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://himpalubi-org.github.io/privasi.html" />
+  </url>
 </urlset>

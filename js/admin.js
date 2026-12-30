@@ -1394,12 +1394,15 @@ async function renderKelolaAdminJikaUtama() {
               <p class="text-[11px] text-secondary mt-1.5">Setelah diundang, berikan <strong>kode undangan</strong> yang muncul kepada yang bersangkutan, lalu minta membuka <strong>admin/daftar.html</strong> dengan email yang sama.</p>
             </div>
             <div>
-              <label for="peran-undangan" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Peran Admin</label>
-              <select id="peran-undangan" name="peran" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-                <option value="admin" selected>Admin Biasa</option>
-                <option value="utama">Admin Utama (kelola penuh)</option>
+              <label for="peran-undangan" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Peran Admin (5 Peran)</label>
+              <select id="peran-undangan" name="role_kode" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary min-h-[44px]">
+                <option value="admin_organisasi" selected>Admin Organisasi (Anggota, OPREC &amp; Panitia)</option>
+                <option value="admin_konten">Admin Konten (Berita, Kegiatan &amp; Galeri)</option>
+                <option value="admin_komunikasi">Admin Komunikasi (Chat, Pengumuman &amp; Aspirasi)</option>
+                <option value="admin_khusus">Admin Khusus (Izin Kustom)</option>
+                <option value="admin_utama">Admin Utama (Akses Penuh)</option>
               </select>
-              <p class="text-[11px] text-secondary mt-1.5">Admin Utama dapat mengundang dan mengelola hak akses admin lain.</p>
+              <p class="text-[11px] text-secondary mt-1.5">Atur rincian izin tiap peran pada panel <strong>Matriks Izin</strong> di bawah.</p>
             </div>
             <div class="flex items-end">
               <button type="submit" class="w-full py-2.5 px-6 rounded-full bg-primary hover:bg-primary-container text-on-primary text-sm font-semibold tracking-wide shadow-sm hover:shadow-md transition-all active:scale-[0.98] min-h-[44px] cursor-pointer">
@@ -1431,21 +1434,23 @@ async function renderKelolaAdminJikaUtama() {
           </div>
 
           <div class="bg-surface-container-lowest rounded-2xl border border-surface-container overflow-hidden shadow-sm">
-            <div class="p-4 bg-surface-container-low border-b border-surface-container">
-              <h3 class="text-sm font-bold text-on-surface">Daftar Admin Aktif</h3>
+            <div class="p-4 bg-surface-container-low border-b border-surface-container flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-on-surface m-0">Daftar Akun Admin</h3>
+              <span id="badge-admin-online-tabel" class="adm-status-badge adm-status-badge--offline">Memeriksa status...</span>
             </div>
-            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabel admin aktif">
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabel daftar akun admin">
               <table class="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr class="bg-surface-container-low border-b border-surface-container text-[11px] font-semibold text-secondary uppercase tracking-wider">
-                    <th scope="col" class="py-3 px-4">Email</th>
+                    <th scope="col" class="py-3 px-4">Akun Admin</th>
+                    <th scope="col" class="py-3 px-4">Status</th>
                     <th scope="col" class="py-3 px-4">Peran</th>
                     <th scope="col" class="py-3 px-4">Terdaftar</th>
                     <th scope="col" class="py-3 px-4 text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody id="tabel-admin-aktif" class="divide-y divide-surface-container text-on-surface" aria-live="polite">
-                  <tr><td colspan="4" class="py-4 px-4 text-center text-secondary text-xs">Memuat data...</td></tr>
+                  <tr><td colspan="5" class="py-4 px-4 text-center text-secondary text-xs">Memuat data...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -1622,10 +1627,8 @@ async function muatUndanganAdmin(page) {
   const paged = data.slice(offset, offset + BATAS_PER_HALAMAN);
 
   el.innerHTML = paged.map(u => {
-    const isUtama = u.peran === "utama";
-    const badgePeran = isUtama
-      ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-primary-fixed text-on-primary-fixed border border-primary/20">Utama</span>'
-      : '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-surface-container-high text-secondary">Admin</span>';
+    const infoPeran = infoPeranDariRowAdmin(u);
+    const badgePeran = renderBadgePeranRbac(infoPeran.kode, infoPeran.nama);
     return `
     <tr class="hover:bg-surface-container-low/70 transition-colors border-b border-surface-container/60 last:border-b-0">
       <td class="py-3.5 px-4 font-semibold text-on-surface">
@@ -1647,23 +1650,129 @@ async function muatUndanganAdmin(page) {
   renderBarisPaginasi("tabel-undangan-admin", total, page, (hal) => muatUndanganAdmin(hal));
 }
 
+const PERAN_RBAC_STANDAR = [
+  { kode: "admin_utama", nama: "Admin Utama", peranDasar: "utama", deskripsi: "Akses penuh seluruh modul & kelola akun." },
+  { kode: "admin_organisasi", nama: "Admin Organisasi", peranDasar: "admin", deskripsi: "Anggota, pengurus, pendaftaran, OPREC & panitia." },
+  { kode: "admin_konten", nama: "Admin Konten", peranDasar: "admin", deskripsi: "Berita, kegiatan, proker, galeri, lomba, FAQ & testimoni." },
+  { kode: "admin_komunikasi", nama: "Admin Komunikasi", peranDasar: "admin", deskripsi: "Aspirasi, pengumuman, chat admin & kontak." },
+  { kode: "admin_khusus", nama: "Admin Khusus", peranDasar: "admin", deskripsi: "Izin kustom per modul oleh Admin Utama." },
+];
+
+let _cacheRolesRbac = [];
+let _rolesRbacTersediaDb = false;
+
+async function muatDaftarRolesRbac(paksa = false) {
+  if (_cacheRolesRbac.length && !paksa) return _cacheRolesRbac;
+  if (typeof supabaseClient === "undefined") return PERAN_RBAC_STANDAR;
+  try {
+    const { data, error } = await supabaseClient
+      .from("admin_roles")
+      .select("id, kode, nama, deskripsi, is_system")
+      .order("nama", { ascending: true });
+    if (!error && Array.isArray(data) && data.length) {
+      _rolesRbacTersediaDb = true;
+      const urutan = new Map(PERAN_RBAC_STANDAR.map((r, i) => [r.kode, i]));
+      _cacheRolesRbac = data
+        .map((r) => ({
+          id: r.id,
+          kode: r.kode,
+          nama: r.nama,
+          deskripsi: r.deskripsi || "",
+          peranDasar: r.kode === "admin_utama" ? "utama" : "admin",
+        }))
+        .sort((a, b) => (urutan.get(a.kode) ?? 99) - (urutan.get(b.kode) ?? 99));
+      sinkronDropdownUndangRoles();
+      return _cacheRolesRbac;
+    }
+  } catch {}
+  _rolesRbacTersediaDb = false;
+  return PERAN_RBAC_STANDAR;
+}
+
+function ambilDaftarRolesAktif() {
+  return _cacheRolesRbac.length ? _cacheRolesRbac : PERAN_RBAC_STANDAR;
+}
+
+function sinkronDropdownUndangRoles() {
+  const sel = document.getElementById("peran-undangan");
+  if (!sel) return;
+  const nilaiSebelumnya = sel.value || "admin_organisasi";
+  const roles = ambilDaftarRolesAktif();
+  sel.innerHTML = roles.map((r) => {
+    const dipilih = r.kode === nilaiSebelumnya ? " selected" : "";
+    const ketRingkas = r.kode === "admin_utama" ? " (Akses Penuh)" : "";
+    return `<option value="${escapeHtml(r.kode)}"${dipilih}>${escapeHtml(r.nama + ketRingkas)}</option>`;
+  }).join("");
+}
+
+function infoPeranDariRowAdmin(row) {
+  const roles = ambilDaftarRolesAktif();
+  if (row && row.role_id) {
+    const cocok = roles.find((r) => r.id === row.role_id);
+    if (cocok) return cocok;
+  }
+  if (row && row.peran === "utama") {
+    return roles.find((r) => r.kode === "admin_utama") || PERAN_RBAC_STANDAR[0];
+  }
+  if (row && row.role_id) {
+    return { id: row.role_id, kode: "admin_khusus", nama: "Peran Kustom", peranDasar: "admin" };
+  }
+  return { id: null, kode: "", nama: "Admin Biasa", peranDasar: "admin" };
+}
+
+function renderBadgePeranRbac(kode, nama) {
+  const petaKelas = {
+    admin_utama: "bg-primary-fixed text-on-primary-fixed border-primary/20",
+    admin_organisasi: "bg-surface-container-low text-on-surface border-surface-container-high",
+    admin_konten: "bg-amber-50 text-amber-800 border-amber-200",
+    admin_komunikasi: "bg-emerald-50 text-emerald-800 border-emerald-200",
+    admin_khusus: "bg-rose-50 text-rose-800 border-rose-200",
+  };
+  const petaIkon = {
+    admin_utama: "shield_person",
+    admin_organisasi: "groups",
+    admin_konten: "edit_document",
+    admin_komunikasi: "forum",
+    admin_khusus: "tune",
+  };
+  const cls = petaKelas[kode] || "bg-surface-container-high text-secondary border-surface-container";
+  const ikon = petaIkon[kode] || "person";
+  return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${cls}"><span class="material-symbols-outlined text-[13px]" aria-hidden="true">${ikon}</span>${escapeHtml(nama)}</span>`;
+}
+
 function pasangFormUndangAdmin(formId) {
   const form = document.getElementById(formId);
   if (!form) return;
+  void muatDaftarRolesRbac().then(() => sinkronDropdownUndangRoles());
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const email = form.email.value.trim();
-    const peran = form.peran?.value === "utama" ? "utama" : "admin";
+    const roleKode = form.role_kode?.value || "admin_organisasi";
+    const roles = await muatDaftarRolesRbac();
+    const roleObj = roles.find((r) => r.kode === roleKode) || PERAN_RBAC_STANDAR.find((r) => r.kode === roleKode) || PERAN_RBAC_STANDAR[1];
+    const peran = roleObj.peranDasar === "utama" ? "utama" : "admin";
     const { data: sesiUndang } = await supabaseClient.auth.getSession();
     const emailAdminSaatIni = sesiUndang?.session?.user?.email || null;
 
-    let res = await supabaseClient.from("admin_undangan").insert({
+    const payloadUtama = {
       email,
       diundang_oleh: emailAdminSaatIni,
       peran,
-    }).select().single();
+    };
+    if (roleObj.id && _rolesRbacTersediaDb) payloadUtama.role_id = roleObj.id;
 
+    let res = await supabaseClient.from("admin_undangan").insert(payloadUtama).select().single();
+
+    let jatuhCadanganRole = false;
     let jatuhCadanganPeran = false;
+    if (res.error && (res.error.code === "PGRST204" || res.error.code === "42703" || /role_id/i.test(res.error.message || ""))) {
+      res = await supabaseClient.from("admin_undangan").insert({
+        email,
+        diundang_oleh: emailAdminSaatIni,
+        peran,
+      }).select().single();
+      jatuhCadanganRole = !res.error;
+    }
     if (res.error && (res.error.code === "PGRST204" || res.error.code === "42703" || /peran/i.test(res.error.message || ""))) {
       res = await supabaseClient.from("admin_undangan").insert({
         email,
@@ -1683,13 +1792,19 @@ function pasangFormUndangAdmin(formId) {
     if (jatuhCadanganPeran) {
       tampilkanToast(
         kodeBaru
-          ? `Undangan dibuat (kode: ${kodeBaru}). Untuk otomatis menjadi Admin Utama saat mendaftar, jalankan SQL tahap 24, atau ubah perannya di Daftar Admin Aktif setelah akun terdaftar.`
-          : "Undangan terkirim. Ubah perannya menjadi Admin Utama di Daftar Admin Aktif setelah akun terdaftar (atau jalankan SQL tahap 24).",
+          ? `Undangan dibuat (kode: ${kodeBaru}). Jalankan SQL tahap 24/33 agar peran ${roleObj.nama} otomatis aktif saat mendaftar.`
+          : `Undangan terkirim. Jalankan SQL tahap 24/33 agar peran ${roleObj.nama} otomatis aktif.`,
         "sukses"
       );
+    } else if (jatuhCadanganRole && roleKode !== "admin_utama") {
+      tampilkanToast(
+        kodeBaru
+          ? `Undangan dibuat (kode: ${kodeBaru}). Jalankan SQL tahap 33 agar peran ${roleObj.nama} tersimpan otomatis.`
+          : `Undangan terkirim. Jalankan SQL tahap 33 agar peran ${roleObj.nama} tersimpan otomatis.`,
+        "info"
+      );
     } else {
-      const labelPeran = peran === "utama" ? "Admin Utama" : "Admin";
-      tampilkanToast(kodeBaru ? `Undangan ${labelPeran} dibuat untuk ${email}. Berikan kode ini: ${kodeBaru}` : `Undangan ${labelPeran} berhasil terkirim untuk ${email}.`, "sukses");
+      tampilkanToast(kodeBaru ? `Undangan ${roleObj.nama} dibuat untuk ${email}. Berikan kode ini: ${kodeBaru}` : `Undangan ${roleObj.nama} berhasil terkirim untuk ${email}.`, "sukses");
     }
     form.reset();
     muatUndanganAdmin();
@@ -1715,49 +1830,39 @@ function batalkanUndangan(email) {
 
 let _cacheAdminAktif = [];
 let _uidAdminSaatIni = null;
+let _listenerPresenceTabelAdmin = false;
 
-async function muatDaftarAdminAktifUtama(page) {
+function renderBarisAdminAktif(page) {
   const el = document.getElementById("tabel-admin-aktif");
   if (!el) return;
-  if (!page) page = ambilHalamanTabel("tabel-admin-aktif");
-  aturHalamanTabel("tabel-admin-aktif", page);
-
-  setAdminLoadingState(el, skeletonBarisTabel(4, 2), "Sedang memuat data");
-  const { data, error } = await supabaseClient.from("admin_users").select("*").order("dibuat_pada");
-  if (error) { el.innerHTML = `<tr><td colspan="4" class="py-4 px-4 text-center text-error text-xs">Gagal memuat data.</td></tr>`; return; }
-
-  _cacheAdminAktif = data || [];
   const total = _cacheAdminAktif.length;
+  const onlineCheck = (uid) => Boolean(window.HimpalubiChat && typeof window.HimpalubiChat.isOnline === "function" && window.HimpalubiChat.isOnline(uid));
+  const jmlOnline = _cacheAdminAktif.filter((a) => onlineCheck(a.id)).length;
+  const badgeHead = document.getElementById("badge-admin-online-tabel");
+  if (badgeHead) {
+    badgeHead.className = `adm-status-badge ${jmlOnline > 0 ? "adm-status-badge--online" : "adm-status-badge--offline"}`;
+    badgeHead.innerHTML = `${jmlOnline > 0 ? '<span class="adm-status-dot" aria-hidden="true"></span>' : ""}${jmlOnline > 0 ? `${jmlOnline} aktif sekarang` : "0 aktif"}`;
+  }
   if (!total) {
-    el.innerHTML = `<tr><td colspan="4">${emptyState("Belum ada admin", "Undang admin pertama melalui formulir di atas.", { icon: "group_off" })}</td></tr>`;
+    el.innerHTML = `<tr><td colspan="5">${emptyState("Belum ada admin", "Undang admin pertama melalui formulir di atas.", { icon: "group_off" })}</td></tr>`;
     renderBarisPaginasi("tabel-admin-aktif", 0, 1, () => {});
     return;
   }
 
-  const { data: sesi } = await supabaseClient.auth.getSession();
-  const emailSaatIni = sesi?.session?.user?.email;
-  const uidSaatIni = sesi?.session?.user?.id || null;
-  _uidAdminSaatIni = uidSaatIni;
-
-  const offset = (page - 1) * BATAS_PER_HALAMAN;
+  const halaman = page || ambilHalamanTabel("tabel-admin-aktif") || 1;
+  const offset = (halaman - 1) * BATAS_PER_HALAMAN;
   const paged = _cacheAdminAktif.slice(offset, offset + BATAS_PER_HALAMAN);
+  const daftarRoles = ambilDaftarRolesAktif();
 
   el.innerHTML = paged.map(a => {
-    const adalahDiriSendiri = (uidSaatIni && a.id === uidSaatIni) || (!uidSaatIni && a.email === emailSaatIni);
-    const peranBaru = a.peran === "utama" ? "admin" : "utama";
-    const cekUbah = typeof HimpalubiHelpers !== "undefined"
-      ? HimpalubiHelpers.validasiAksiPeranAdmin({ semuaAdmin: _cacheAdminAktif, callerId: uidSaatIni, targetId: a.id, aksi: "ubah_peran", peranBaru })
-      : { diizinkan: !adalahDiriSendiri };
+    const adalahDiriSendiri = Boolean(_uidAdminSaatIni && a.id === _uidAdminSaatIni);
+    const sedangOnline = onlineCheck(a.id);
+    const namaTampil = a.nama_tampilan || (a.email ? a.email.split("@")[0] : "Pengurus");
+    const inisial = namaTampil.trim().split(/\s+/).slice(0, 2).map((k) => k[0] || "").join("").toUpperCase() || "A";
+    const infoPeran = infoPeranDariRowAdmin(a);
     const cekCabut = typeof HimpalubiHelpers !== "undefined"
-      ? HimpalubiHelpers.validasiAksiPeranAdmin({ semuaAdmin: _cacheAdminAktif, callerId: uidSaatIni, targetId: a.id, aksi: "cabut" })
+      ? HimpalubiHelpers.validasiAksiPeranAdmin({ semuaAdmin: _cacheAdminAktif, callerId: _uidAdminSaatIni, targetId: a.id, aksi: "cabut" })
       : { diizinkan: !adalahDiriSendiri };
-
-    const tombolPeran = cekUbah.diizinkan ? `
-      <button type="button" data-aksi-admin="ubah-peran" data-id="${escapeHtml(a.id)}" data-email="${escapeHtml(a.email)}" data-peran-baru="${peranBaru}" title="${peranBaru === "utama" ? "Jadikan Admin Utama" : "Turunkan ke Admin Biasa"}" aria-label="${peranBaru === "utama" ? "Jadikan Admin Utama" : "Turunkan ke Admin Biasa"} untuk ${escapeHtml(a.email)}" class="px-3 h-11 rounded-lg inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap ${peranBaru === "utama" ? "bg-primary-fixed text-on-primary-fixed hover:bg-primary-fixed-dim" : "bg-surface-container-low text-on-surface hover:bg-surface-container"} transition-all active:scale-95 cursor-pointer">
-        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">${peranBaru === "utama" ? "admin_panel_settings" : "person"}</span>
-        <span>${peranBaru === "utama" ? "Jadikan Utama" : "Jadikan Biasa"}</span>
-      </button>
-    ` : "";
 
     const tombolCabut = cekCabut.diizinkan ? `
       <button type="button" data-aksi-admin="cabut" data-id="${escapeHtml(a.id)}" data-email="${escapeHtml(a.email)}" title="Cabut Akses Admin" aria-label="Cabut Akses Admin ${escapeHtml(a.email)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-all active:scale-95 focus:ring-2 focus:ring-error/20 cursor-pointer">
@@ -1765,21 +1870,48 @@ async function muatDaftarAdminAktifUtama(page) {
       </button>
     ` : "";
 
+    const badgeStatus = sedangOnline
+      ? `<span class="adm-status-badge adm-status-badge--online"><span class="adm-status-dot" aria-hidden="true"></span>Aktif</span>`
+      : `<span class="adm-status-badge adm-status-badge--offline">Tidak aktif</span>`;
+
+    const selPeranHtml = adalahDiriSendiri
+      ? renderBadgePeranRbac(infoPeran.kode, infoPeran.nama)
+      : `
+        <div class="flex flex-col gap-1 min-w-[175px]">
+          <select
+            data-aksi-admin="ubah-role-rbac"
+            data-id="${escapeHtml(a.id)}"
+            data-email="${escapeHtml(a.email)}"
+            data-role-lama="${escapeHtml(infoPeran.kode || "")}"
+            aria-label="Pilih peran admin untuk ${escapeHtml(a.email)}"
+            class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs font-semibold text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary min-h-[40px] cursor-pointer"
+          >
+            ${!infoPeran.kode ? `<option value="" selected>Admin Biasa (belum dipilih)</option>` : ""}
+            ${daftarRoles.map((r) => `<option value="${escapeHtml(r.kode)}"${r.kode === infoPeran.kode ? " selected" : ""}>${escapeHtml(r.nama)}</option>`).join("")}
+          </select>
+        </div>
+      `;
+
     return `
     <tr class="hover:bg-surface-container-low/70 transition-colors border-b border-surface-container/60 last:border-b-0">
-      <td class="py-3.5 px-4 font-semibold text-on-surface">
-        ${escapeHtml(a.email)}${adalahDiriSendiri ? ' <span class="text-xs text-primary font-bold">(Anda)</span>' : ""}
-      </td>
       <td class="py-3.5 px-4">
-        ${a.peran === "utama" 
-          ? '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-fixed text-on-primary-fixed border border-primary/20"><span class="material-symbols-outlined text-[14px]">shield_person</span>Utama</span>' 
-          : '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-surface-container-high text-secondary border border-surface-container"><span class="material-symbols-outlined text-[14px]">person</span>Admin</span>'}
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="adm-table-avatar ${sedangOnline ? "is-online" : "is-offline"}" aria-hidden="true">
+            ${escapeHtml(inisial)}
+            ${sedangOnline ? '<span class="adm-presence-dot" aria-hidden="true"></span>' : ""}
+          </span>
+          <div class="min-w-0">
+            <strong class="block text-sm font-semibold text-on-surface truncate">${escapeHtml(namaTampil)}${adalahDiriSendiri ? ' <span class="text-xs text-primary font-bold">(Anda)</span>' : ""}</strong>
+            <span class="block text-xs text-secondary truncate">${escapeHtml(a.email)}</span>
+          </div>
+        </div>
       </td>
-      <td class="py-3.5 px-4 text-secondary text-xs">${formatTanggal(a.dibuat_pada)}</td>
+      <td class="py-3.5 px-4 whitespace-nowrap">${badgeStatus}</td>
+      <td class="py-3.5 px-4 whitespace-nowrap">${selPeranHtml}</td>
+      <td class="py-3.5 px-4 text-secondary text-xs whitespace-nowrap">${formatTanggal(a.dibuat_pada)}</td>
       <td class="py-3.5 px-4 text-right">
         ${adalahDiriSendiri ? '<span class="text-xs text-secondary">-</span>' : `
           <div class="inline-flex items-center gap-1.5 justify-end whitespace-nowrap">
-            ${tombolPeran}
             <button type="button" data-aksi-admin="reset" data-id="${escapeHtml(a.id)}" data-email="${escapeHtml(a.email)}" title="Reset Kata Sandi" aria-label="Reset Kata Sandi ${escapeHtml(a.email)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-amber-700 bg-amber-50 hover:bg-amber-100 transition-all active:scale-95 focus:ring-2 focus:ring-amber-500/20 cursor-pointer">
               <span class="material-symbols-outlined text-[18px]">lock_reset</span>
             </button>
@@ -1790,10 +1922,49 @@ async function muatDaftarAdminAktifUtama(page) {
     </tr>`;
   }).join("");
 
-  renderBarisPaginasi("tabel-admin-aktif", total, page, (hal) => muatDaftarAdminAktifUtama(hal));
+  renderBarisPaginasi("tabel-admin-aktif", total, halaman, (hal) => {
+    aturHalamanTabel("tabel-admin-aktif", hal);
+    renderBarisAdminAktif(hal);
+  });
 }
 
-function ubahPeranAdmin(id, email, peranBaru) {
+async function muatDaftarAdminAktifUtama(page) {
+  const el = document.getElementById("tabel-admin-aktif");
+  if (!el) return;
+  if (!page) page = ambilHalamanTabel("tabel-admin-aktif");
+  aturHalamanTabel("tabel-admin-aktif", page);
+
+  setAdminLoadingState(el, skeletonBarisTabel(5, 2), "Sedang memuat data");
+  const [, resAdmin] = await Promise.all([
+    muatDaftarRolesRbac(),
+    supabaseClient.from("admin_users").select("*").order("dibuat_pada"),
+  ]);
+  const { data, error } = resAdmin;
+  if (error) { el.innerHTML = `<tr><td colspan="5" class="py-4 px-4 text-center text-error text-xs">Gagal memuat data.</td></tr>`; return; }
+
+  _cacheAdminAktif = data || [];
+  const { data: sesi } = await supabaseClient.auth.getSession();
+  _uidAdminSaatIni = sesi?.session?.user?.id || null;
+
+  renderBarisAdminAktif(page);
+
+  if (!_listenerPresenceTabelAdmin) {
+    _listenerPresenceTabelAdmin = true;
+    document.addEventListener("himpalubi:presence-change", () => {
+      if (_cacheAdminAktif.length && document.getElementById("tabel-admin-aktif")) {
+        renderBarisAdminAktif();
+      }
+    });
+  }
+}
+
+async function ubahRoleRbacAdmin(id, email, roleKodeBaru, selectEl) {
+  if (!roleKodeBaru) return;
+  const roles = await muatDaftarRolesRbac();
+  const roleObj = roles.find((r) => r.kode === roleKodeBaru) || PERAN_RBAC_STANDAR.find((r) => r.kode === roleKodeBaru);
+  if (!roleObj) return;
+  const peranBaru = roleObj.peranDasar === "utama" ? "utama" : "admin";
+
   if (typeof HimpalubiHelpers !== "undefined") {
     const cek = HimpalubiHelpers.validasiAksiPeranAdmin({
       semuaAdmin: _cacheAdminAktif,
@@ -1804,26 +1975,52 @@ function ubahPeranAdmin(id, email, peranBaru) {
     });
     if (!cek.diizinkan) {
       tampilkanToast(cek.alasan, "gagal");
+      renderBarisAdminAktif();
       return;
     }
   }
-  const keUtama = peranBaru === "utama";
+
   tampilkanModalKonfirmasi({
-    judul: keUtama ? "Jadikan Admin Utama?" : "Turunkan ke Admin Biasa?",
-    pesan: keUtama
-      ? `Berikan hak pengelolaan penuh (Admin Utama) kepada ${email}? Admin ini nantinya juga dapat mengundang admin baru, mengatur peran, dan mereset kata sandi.`
-      : `Ubah peran ${email} menjadi Admin Biasa? Hak pengelolaan admin lain akan dicabut dari akun ini.`,
-    teksKonfirmasi: keUtama ? "Ya, Jadikan Utama" : "Ya, Jadikan Biasa",
+    judul: `Ubah Peran ke ${roleObj.nama}?`,
+    pesan: `Tetapkan akun ${email} sebagai ${roleObj.nama}? ${roleObj.deskripsi || ""}`,
+    teksKonfirmasi: `Ya, Simpan ${roleObj.nama}`,
     teksBatal: "Batal",
-    ikon: keUtama ? "admin_panel_settings" : "person",
+    ikon: roleKodeBaru === "admin_utama" ? "shield_person" : "manage_accounts",
     tipe: "info",
+    onBatal: () => {
+      if (selectEl) renderBarisAdminAktif();
+    },
     onKonfirmasi: async () => {
-      const { error } = await supabaseClient.from("admin_users").update({ peran: peranBaru }).eq("id", id);
-      if (error) { tampilkanToast("Gagal mengubah peran admin: " + error.message, "gagal"); console.error(error); return; }
-      tampilkanToast(`Peran ${email} diubah menjadi ${keUtama ? "Admin Utama" : "Admin Biasa"}.`, "sukses");
+      const payload = { peran: peranBaru };
+      if (roleObj.id && _rolesRbacTersediaDb) payload.role_id = roleObj.id;
+      let { error } = await supabaseClient.from("admin_users").update(payload).eq("id", id);
+
+      if (error && /role_id|42703|PGRST/i.test(error.message || "")) {
+        const fallbackRes = await supabaseClient.from("admin_users").update({ peran: peranBaru }).eq("id", id);
+        if (fallbackRes.error) {
+          tampilkanToast("Gagal mengubah peran admin: " + fallbackRes.error.message, "gagal");
+          renderBarisAdminAktif();
+          return;
+        }
+        tampilkanToast(`Peran dasar disimpan (${peranBaru === "utama" ? "Admin Utama" : "Admin Biasa"}). Jalankan SQL tahap 33 di Supabase agar ${roleObj.nama} aktif penuh.`, "info");
+        muatDaftarAdminAktifUtama();
+        return;
+      }
+      if (error) {
+        tampilkanToast("Gagal mengubah peran admin: " + error.message, "gagal");
+        console.error(error);
+        renderBarisAdminAktif();
+        return;
+      }
+      tampilkanToast(`Peran ${email} berhasil diubah menjadi ${roleObj.nama}.`, "sukses");
       muatDaftarAdminAktifUtama();
-    }
+    },
   });
+}
+
+function ubahPeranAdmin(id, email, peranBaru) {
+  const roleKode = peranBaru === "utama" ? "admin_utama" : "admin_organisasi";
+  return ubahRoleRbacAdmin(id, email, roleKode, null);
 }
 
 function cabutAksesAdmin(id, email) {
@@ -6575,12 +6772,22 @@ if (typeof document !== "undefined") {
 // Tombol aksi admin/undangan memakai atribut data-* (bukan onclick berisi email) agar aman dari karakter khusus.
 document.addEventListener("click", (e) => {
   const tombol = e.target.closest("[data-aksi-undang],[data-aksi-admin]");
-  if (!tombol) return;
+  if (!tombol || tombol.tagName === "SELECT") return;
   const email = tombol.dataset.email || "";
   if (tombol.dataset.aksiUndang === "batalkan") batalkanUndangan(email);
   else if (tombol.dataset.aksiAdmin === "reset") bukaModalResetSandi(tombol.dataset.id, email);
   else if (tombol.dataset.aksiAdmin === "cabut") cabutAksesAdmin(tombol.dataset.id, email);
   else if (tombol.dataset.aksiAdmin === "ubah-peran") ubahPeranAdmin(tombol.dataset.id, email, tombol.dataset.peranBaru);
+});
+document.addEventListener("change", (e) => {
+  const sel = e.target.closest('select[data-aksi-admin="ubah-role-rbac"]');
+  if (!sel) return;
+  const id = sel.dataset.id || "";
+  const email = sel.dataset.email || "";
+  const roleBaru = sel.value || "";
+  if (roleBaru && roleBaru !== (sel.dataset.roleLama || "")) {
+    void ubahRoleRbacAdmin(id, email, roleBaru, sel);
+  }
 });
 
 // ================= MITRA & LOKASI (lokasi kampus, UKM, tautan situs kampus) =================

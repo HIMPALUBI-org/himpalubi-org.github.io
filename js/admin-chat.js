@@ -10,9 +10,11 @@
     userEmail: "",
     rooms: [],
     admins: [],
+    membersByRoom: new Map(), // room_id -> Set(user_id)
     activeRoomId: null,
     messages: [],
     onlineIds: new Set(),
+    presenceTerhubung: false,
     unreadByRoom: new Map(),
     memberReadByRoom: new Map(),
     channelMsg: null,
@@ -78,11 +80,117 @@
     return bersih.slice(0, 1).toUpperCase();
   }
 
+  function labelAdmin(admin) {
+    if (!admin) return "Pengurus";
+    return admin.nama_tampilan || (admin.email ? admin.email.split("@")[0] : "Pengurus");
+  }
+
   function namaAdmin(userId) {
     if (userId === state.userId) return "Anda";
     const found = state.admins.find((a) => a.id === userId);
-    if (!found) return "Pengurus";
-    return found.nama_tampilan || (found.email ? found.email.split("@")[0] : "Pengurus");
+    return labelAdmin(found);
+  }
+
+  function apakahAdminOnline(adminId, onlineIds = state.onlineIds) {
+    if (!adminId || !onlineIds) return false;
+    if (typeof onlineIds.has === "function") return onlineIds.has(adminId);
+    return Array.isArray(onlineIds) && onlineIds.includes(adminId);
+  }
+
+  function hitungRekanOnline(onlineIds = state.onlineIds, selfId = state.userId) {
+    if (!onlineIds) return 0;
+    const iter = typeof onlineIds.forEach === "function" ? onlineIds : new Set(Array.isArray(onlineIds) ? onlineIds : []);
+    let count = 0;
+    iter.forEach((id) => {
+      if (id && id !== selfId) count += 1;
+    });
+    return count;
+  }
+
+  function cariPeerRuangDirect(room, ctx = {}) {
+    if (!room || room.tipe !== "direct") return null;
+    const selfId = ctx.userId ?? state.userId;
+    const membersMap = ctx.membersByRoom ?? state.membersByRoom;
+    const admins = ctx.admins ?? state.admins;
+    const setMember = membersMap && typeof membersMap.get === "function" ? membersMap.get(room.id) : null;
+    if (setMember && (setMember.size || setMember.length)) {
+      for (const uid of setMember) {
+        if (uid && uid !== selfId) return uid;
+      }
+    }
+    const namaLower = String(room.nama || "").trim().toLowerCase();
+    if (namaLower && Array.isArray(admins)) {
+      const cocok = admins.filter((a) => {
+        if (!a || a.id === selfId) return false;
+        const nama = String(a.nama_tampilan || "").trim().toLowerCase();
+        const prefix = String(a.email || "").split("@")[0].trim().toLowerCase();
+        const email = String(a.email || "").trim().toLowerCase();
+        return namaLower === nama || namaLower === prefix || namaLower === email;
+      });
+      if (cocok.length === 1) return cocok[0].id;
+    }
+    return null;
+  }
+
+  function hitungStatusRuang(room, ctx = {}) {
+    const selfId = ctx.userId ?? state.userId;
+    const onlineIds = ctx.onlineIds ?? state.onlineIds;
+    const membersMap = ctx.membersByRoom ?? state.membersByRoom;
+    const admins = ctx.admins ?? state.admins;
+    if (!room) {
+      return { isOnline: false, peerId: null, rekanOnline: 0, onlineCount: 0, statusLabel: "Tidak ada ruang dipilih" };
+    }
+    if (room.tipe === "direct") {
+      const peerId = cariPeerRuangDirect(room, { userId: selfId, membersByRoom: membersMap, admins });
+      const online = apakahAdminOnline(peerId, onlineIds);
+      return {
+        isOnline: online,
+        peerId,
+        rekanOnline: online ? 1 : 0,
+        onlineCount: online ? 1 : 0,
+        statusLabel: online ? "Aktif sekarang" : "Tidak aktif",
+      };
+    }
+    let anggota = membersMap && typeof membersMap.get === "function" ? membersMap.get(room.id) : null;
+    if ((!anggota || !anggota.size) && room.kode_sistem === "umum_pengurus" && Array.isArray(admins)) {
+      anggota = new Set(admins.map((a) => a.id).filter(Boolean));
+    }
+    let rekanOnline = 0;
+    let totalOnline = 0;
+    if (anggota && anggota.size) {
+      anggota.forEach((uid) => {
+        if (apakahAdminOnline(uid, onlineIds)) {
+          totalOnline += 1;
+          if (uid !== selfId) rekanOnline += 1;
+        }
+      });
+    } else {
+      rekanOnline = hitungRekanOnline(onlineIds, selfId);
+      totalOnline = onlineIds && typeof onlineIds.size === "number" ? onlineIds.size : 0;
+    }
+    return {
+      isOnline: rekanOnline > 0,
+      peerId: null,
+      rekanOnline,
+      onlineCount: totalOnline,
+      statusLabel: rekanOnline > 0 ? `${rekanOnline} rekan aktif` : "Belum ada rekan aktif",
+    };
+  }
+
+  function urutkanAdminPresence(admins = state.admins, onlineIds = state.onlineIds, selfId = state.userId) {
+    const daftar = Array.isArray(admins) ? admins.slice() : [];
+    return daftar
+      .map((a) => ({
+        ...a,
+        isSelf: Boolean(selfId && a.id === selfId),
+        isOnline: apakahAdminOnline(a.id, onlineIds),
+        namaLabel: labelAdmin(a),
+      }))
+      .sort((a, b) => {
+        if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
+        if (a.isSelf !== b.isSelf) return a.isSelf ? -1 : 1;
+        return a.namaLabel.localeCompare(b.namaLabel, "id");
+      });
   }
 
   function apakahPesanBerdekatan(prev, curr) {
@@ -106,6 +214,70 @@
       const annUnread = global.HimpalubiAnnouncements ? global.HimpalubiAnnouncements.jumlahUnread() : 0;
       global.HimpalubiNotifications.perbaruiBadgeSidebarKomunikasi(hitungTotalUnread(), annUnread);
     }
+  }
+
+  function siarkanPerubahanPresence() {
+    renderStripAdminChat();
+    renderPanelPresenceRingkasan();
+    if (typeof document !== "undefined" && typeof CustomEvent === "function") {
+      document.dispatchEvent(new CustomEvent("himpalubi:presence-change", {
+        detail: {
+          onlineIds: Array.from(state.onlineIds),
+          admins: state.admins.slice(),
+          userId: state.userId,
+          presenceTerhubung: state.presenceTerhubung,
+        },
+      }));
+    }
+  }
+
+  function renderStripAdminChat() {
+    const strip = document.getElementById("chat-admin-presence-strip");
+    if (!strip) return;
+    const daftar = urutkanAdminPresence(state.admins, state.onlineIds, state.userId);
+    const rekanAktif = daftar.filter((a) => !a.isSelf && a.isOnline).length;
+    if (!daftar.length) {
+      strip.hidden = true;
+      strip.innerHTML = "";
+      return;
+    }
+    strip.hidden = false;
+    strip.innerHTML = `<div class="adm-presence-strip__head"><span>Status Admin</span><span class="adm-presence-strip__count ${rekanAktif > 0 ? "is-online" : ""}">${rekanAktif > 0 ? `${rekanAktif} rekan aktif` : "Belum ada rekan aktif"}</span></div><div class="adm-presence-strip__list">${daftar.map((a) => {
+      const nama = a.isSelf ? "Anda" : a.namaLabel;
+      const inisial = esc(inisialAvatar(a.namaLabel, "direct"));
+      const kelasStatus = a.isOnline ? "is-online" : "is-offline";
+      const tag = a.isSelf ? "span" : "button";
+      const attrAksi = a.isSelf ? "" : `type="button" data-dm-admin-id="${esc(a.id)}"`;
+      const titleText = `${a.namaLabel}${a.isSelf ? " (Anda)" : ""} — ${a.isOnline ? "Aktif sekarang" : "Tidak aktif"}`;
+      return `<${tag} ${attrAksi} class="adm-presence-chip ${kelasStatus}" title="${esc(titleText)}" aria-label="${esc(titleText)}"><span class="adm-presence-chip__avatar">${inisial}${a.isOnline ? '<span class="adm-presence-dot" aria-hidden="true"></span>' : ""}</span><span class="adm-presence-chip__name">${esc(nama)}</span></${tag}>`;
+    }).join("")}</div>`;
+  }
+
+  function renderPanelPresenceRingkasan() {
+    const host = document.getElementById("ringkasan-admin-presence");
+    const pill = document.getElementById("ringkasan-admin-online-pill");
+    if (!host && !pill) return;
+    const daftar = urutkanAdminPresence(state.admins, state.onlineIds, state.userId);
+    const totalAktif = daftar.filter((a) => a.isOnline).length;
+
+    if (pill) {
+      pill.classList.toggle("adm-status-badge--online", totalAktif > 0);
+      pill.classList.toggle("adm-status-badge--offline", totalAktif === 0);
+      pill.classList.toggle("is-online", totalAktif > 0);
+      pill.innerHTML = `${totalAktif > 0 ? '<span class="adm-status-dot" aria-hidden="true"></span>' : ""}<span>${totalAktif > 0 ? `${totalAktif} aktif` : "Tidak ada yang aktif"}</span>`;
+    }
+    if (!host) return;
+    if (!daftar.length) {
+      host.innerHTML = `<p class="text-xs text-secondary m-0">Memuat daftar akun admin...</p>`;
+      return;
+    }
+    host.innerHTML = daftar.map((a) => {
+      const peranLabel = a.peran === "utama" ? "Admin Utama" : "Admin";
+      const badge = a.isOnline
+        ? `<span class="adm-status-badge adm-status-badge--online"><span class="adm-status-dot" aria-hidden="true"></span>Aktif</span>`
+        : `<span class="adm-status-badge adm-status-badge--offline">Tidak aktif</span>`;
+      return `<div class="adm-presence-row ${a.isOnline ? "is-online" : "is-offline"}"><span class="adm-presence-row__avatar">${esc(inisialAvatar(a.namaLabel, "direct"))}${a.isOnline ? '<span class="adm-presence-dot" aria-hidden="true"></span>' : ""}</span><div class="adm-presence-row__info"><strong class="adm-presence-row__name">${esc(a.namaLabel)}${a.isSelf ? ' <span class="text-[11px] font-semibold text-primary">(Anda)</span>' : ""}</strong><span class="adm-presence-row__role">${esc(peranLabel)}</span></div>${badge}</div>`;
+    }).join("");
   }
 
   function perbaruiChipFile(file) {
@@ -132,32 +304,42 @@
     const sub = document.getElementById("chat-active-sub");
     const avatar = document.getElementById("chat-active-avatar");
     const badgeOnline = document.getElementById("chat-active-status");
-    const jmlOnline = state.onlineIds.size;
+    const status = hitungStatusRuang(room);
 
     if (judul) judul.textContent = room ? room.nama : "Pilih percakapan";
     if (avatar) {
       if (room) {
         const isGroup = room.tipe === "group";
         avatar.classList.toggle("is-group", isGroup);
-        avatar.innerHTML = `${isGroup ? '<span class="material-symbols-outlined text-[19px]" aria-hidden="true">tag</span>' : esc(inisialAvatar(room.nama, room.tipe))}${jmlOnline > 0 ? '<span class="adm-presence-dot" aria-label="Online"></span>' : ""}`;
+        avatar.classList.toggle("is-offline", !isGroup && !status.isOnline);
+        avatar.innerHTML = `${isGroup ? '<span class="material-symbols-outlined text-[19px]" aria-hidden="true">tag</span>' : esc(inisialAvatar(room.nama, room.tipe))}${!isGroup && status.isOnline ? '<span class="adm-presence-dot" aria-label="Aktif"></span>' : ""}`;
       } else {
-        avatar.classList.remove("is-group");
+        avatar.classList.remove("is-group", "is-offline");
         avatar.innerHTML = `<span class="material-symbols-outlined text-[19px]" aria-hidden="true">forum</span>`;
       }
     }
     if (sub) {
       if (room) {
         const jenis = room.tipe === "group" ? "Grup pengurus" : "Obrolan pribadi";
-        sub.textContent = `${jenis} • ${jmlOnline > 0 ? `${jmlOnline} admin online` : "Belum ada admin lain online"}`;
+        sub.textContent = `${jenis} • ${status.statusLabel}`;
       } else {
         sub.textContent = "Pilih ruang di sebelah kiri untuk mulai berdiskusi.";
       }
     }
     if (badgeOnline) {
       badgeOnline.hidden = !room;
-      badgeOnline.classList.toggle("is-online", jmlOnline > 0);
+      badgeOnline.classList.toggle("is-online", status.isOnline);
+      badgeOnline.classList.toggle("is-offline", !status.isOnline);
+      const dot = badgeOnline.querySelector(".adm-chat-status-dot");
+      if (dot) dot.hidden = !status.isOnline;
       const teks = badgeOnline.querySelector("[data-status-text]");
-      if (teks) teks.textContent = jmlOnline > 0 ? `${jmlOnline} online` : "Siap";
+      if (teks) {
+        if (room && room.tipe === "direct") {
+          teks.textContent = status.isOnline ? "Aktif" : "Tidak aktif";
+        } else {
+          teks.textContent = status.isOnline ? `${status.rekanOnline} aktif` : "Tidak aktif";
+        }
+      }
     }
   }
 
@@ -165,8 +347,9 @@
     const host = document.getElementById("chat-room-list");
     const countEl = document.getElementById("chat-online-count");
     if (countEl) {
-      const n = state.onlineIds.size;
-      countEl.textContent = n > 0 ? `${n} online` : `${state.rooms.length} ruang`;
+      const rekanAktif = hitungRekanOnline(state.onlineIds, state.userId);
+      countEl.classList.toggle("is-online", rekanAktif > 0);
+      countEl.textContent = rekanAktif > 0 ? `${rekanAktif} aktif` : "0 rekan aktif";
     }
     if (!host) return;
     const q = state.searchQuery.trim().toLowerCase();
@@ -175,7 +358,7 @@
     if (!list.length) {
       const pesan = q
         ? "Tidak ada ruang atau admin yang cocok dengan pencarian."
-        : (state.migrasiAktif ? "Belum ada ruang obrolan. Tekan tombol + untuk memulai." : "Aktifkan migrasi SQL Tahap 33 untuk mulai mengobrol.");
+        : (state.migrasiAktif ? "Belum ada ruang obrolan. Tekan tombol tulis untuk memulai." : "Aktifkan migrasi SQL Tahap 33 untuk mulai mengobrol.");
       host.innerHTML = `<div class="adm-chat-empty-side"><span class="material-symbols-outlined" aria-hidden="true">${q ? "search_off" : "chat_bubble_outline"}</span><p>${esc(pesan)}</p></div>`;
       return;
     }
@@ -184,12 +367,16 @@
       const aktif = r.id === state.activeRoomId;
       const unread = state.unreadByRoom.get(r.id) || 0;
       const isGroup = r.tipe === "group";
+      const status = hitungStatusRuang(r);
       const avatarKonten = isGroup
         ? `<span class="material-symbols-outlined text-[18px]" aria-hidden="true">tag</span>`
         : esc(inisialAvatar(r.nama, r.tipe));
       const waktu = formatJam(r.updated_at || r.created_at);
-      const subTeks = r.deskripsi || (isGroup ? "Grup koordinasi pengurus" : "Pesan pribadi");
-      return `<button type="button" role="listitem" class="adm-chat-room-btn ${aktif ? "is-active" : ""}" data-room-id="${esc(r.id)}" aria-current="${aktif ? "true" : "false"}"><span class="adm-chat-room-avatar ${isGroup ? "is-group" : ""}">${avatarKonten}${!isGroup && r._peerOnline ? '<span class="adm-presence-dot" aria-label="Online"></span>' : ""}</span><span class="adm-chat-room-meta"><span class="adm-chat-room-row"><strong class="adm-chat-room-name">${esc(r.nama)}</strong>${waktu ? `<time class="adm-chat-room-time">${esc(waktu)}</time>` : ""}</span><span class="adm-chat-room-row"><span class="adm-chat-room-desc">${esc(subTeks)}</span>${unread > 0 ? `<span class="adm-chat-unread">${unread > 99 ? "99+" : unread}</span>` : ""}</span></span></button>`;
+      const subTeks = isGroup
+        ? (r.deskripsi || (status.rekanOnline > 0 ? `${status.rekanOnline} rekan aktif` : "Grup koordinasi pengurus"))
+        : (status.isOnline ? "Aktif sekarang" : "Tidak aktif");
+      const tampilDot = !isGroup && status.isOnline;
+      return `<button type="button" role="listitem" class="adm-chat-room-btn ${aktif ? "is-active" : ""}" data-room-id="${esc(r.id)}" aria-current="${aktif ? "true" : "false"}"><span class="adm-chat-room-avatar ${isGroup ? "is-group" : ""} ${!isGroup && !status.isOnline ? "is-offline" : ""}">${avatarKonten}${tampilDot ? '<span class="adm-presence-dot" aria-label="Aktif"></span>' : ""}</span><span class="adm-chat-room-meta"><span class="adm-chat-room-row"><strong class="adm-chat-room-name">${esc(r.nama)}</strong>${waktu ? `<time class="adm-chat-room-time">${esc(waktu)}</time>` : ""}</span><span class="adm-chat-room-row"><span class="adm-chat-room-desc ${!isGroup && status.isOnline ? "is-online-text" : ""}">${esc(subTeks)}</span>${unread > 0 ? `<span class="adm-chat-unread">${unread > 99 ? "99+" : unread}</span>` : ""}</span></span></button>`;
     }).join("");
   }
 
@@ -276,6 +463,7 @@
     const box = document.getElementById("chat-messages-box");
     const room = state.rooms.find((r) => r.id === roomId);
     perbaruiHeaderRuang(room);
+    renderRooms();
     if (box) {
       box.innerHTML = `<div class="adm-chat-empty"><span class="adm-chat-empty__icon is-loading"><span class="material-symbols-outlined" aria-hidden="true">sync</span></span><p>Memuat percakapan...</p></div>`;
     }
@@ -298,6 +486,136 @@
     void tandaiRuangDibaca(roomId);
   }
 
+  async function mulaiDmDenganAdmin(targetId) {
+    if (!targetId || targetId === state.userId || !state.migrasiAktif) return;
+    // Cek apakah sudah ada ruang DM dengan targetId
+    const ruangAda = state.rooms.find((r) => {
+      if (r.tipe !== "direct") return false;
+      const peer = cariPeerRuangDirect(r);
+      return peer === targetId;
+    });
+    if (ruangAda) {
+      void bukaRuang(ruangAda.id);
+      return;
+    }
+    const peer = state.admins.find((a) => a.id === targetId);
+    const nama = peer ? labelAdmin(peer) : "Obrolan Pribadi";
+    const { data: room, error } = await supabaseClient
+      .from("admin_chat_rooms")
+      .insert({ tipe: "direct", nama, deskripsi: "Pesan pribadi", dibuat_oleh: state.userId })
+      .select()
+      .single();
+    if (error) {
+      if (typeof tampilkanToast === "function") tampilkanToast("Gagal membuka obrolan: " + error.message, "gagal");
+      return;
+    }
+    const members = [
+      { room_id: room.id, user_id: state.userId, peran_room: "pemilik" },
+      { room_id: room.id, user_id: targetId, peran_room: "anggota" },
+    ];
+    await supabaseClient.from("admin_chat_members").insert(members);
+    state.membersByRoom.set(room.id, new Set([state.userId, targetId]));
+    state.rooms.unshift(room);
+    renderRooms();
+    void bukaRuang(room.id);
+  }
+
+  async function muatDaftarAdmin() {
+    let res = await supabaseClient
+      .from("admin_users")
+      .select("id, email, nama_tampilan, peran, terakhir_aktif");
+    if (res.error && /nama_tampilan|terakhir_aktif|42703|PGRST/i.test(res.error.message || "")) {
+      res = await supabaseClient
+        .from("admin_users")
+        .select("id, email, peran");
+    }
+    state.admins = Array.isArray(res.data) ? res.data : [];
+  }
+
+  async function muatAnggotaRuang(rooms) {
+    state.membersByRoom = new Map();
+    if (!Array.isArray(rooms) || !rooms.length) return;
+    const ids = rooms.map((r) => r.id).filter(Boolean);
+    if (!ids.length) return;
+    try {
+      const { data } = await supabaseClient
+        .from("admin_chat_members")
+        .select("room_id, user_id")
+        .in("room_id", ids);
+      if (Array.isArray(data)) {
+        data.forEach((m) => {
+          if (!state.membersByRoom.has(m.room_id)) state.membersByRoom.set(m.room_id, new Set());
+          state.membersByRoom.get(m.room_id).add(m.user_id);
+        });
+      }
+    } catch {
+      // ignore gracefully
+    }
+  }
+
+  function langgananPresence() {
+    if (state.channelPresence || typeof supabaseClient === "undefined" || !supabaseClient.channel || !state.userId) return;
+    try {
+      state.channelPresence = supabaseClient.channel("himpalubi-admin-presence", {
+        config: { presence: { key: state.userId } },
+      });
+      state.channelPresence
+        .on("presence", { event: "sync" }, () => {
+          const ps = state.channelPresence.presenceState();
+          state.onlineIds = new Set(Object.keys(ps || {}).filter(Boolean));
+          state.presenceTerhubung = true;
+          renderRooms();
+          perbaruiHeaderRuang(state.rooms.find((r) => r.id === state.activeRoomId));
+          siarkanPerubahanPresence();
+        })
+        .subscribe(async (status) => {
+          if (status === "SUBSCRIBED") {
+            state.presenceTerhubung = true;
+            await state.channelPresence.track({ email: state.userEmail, online_at: new Date().toISOString() });
+          } else if (status === "CLOSED" || status === "CHANNEL_ERROR") {
+            state.presenceTerhubung = false;
+            siarkanPerubahanPresence();
+          }
+        });
+
+      const lepasPresence = () => {
+        if (state.channelPresence) {
+          try { void state.channelPresence.untrack(); } catch { /* ignore */ }
+        }
+      };
+      window.addEventListener("pagehide", lepasPresence);
+      window.addEventListener("beforeunload", lepasPresence);
+    } catch {
+      // Presence fallback gracefully
+    }
+  }
+
+  function langgananRealtimePesan() {
+    if (state.channelMsg || typeof supabaseClient === "undefined" || !supabaseClient.channel || !state.migrasiAktif) return;
+    try {
+      state.channelMsg = supabaseClient
+        .channel("himpalubi-admin-chat-messages")
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "admin_chat_messages" }, (payload) => {
+          const msg = payload.new;
+          if (!msg) return;
+          if (msg.room_id === state.activeRoomId) {
+            if (!state.messages.some((m) => m.id === msg.id)) {
+              state.messages.push(msg);
+              renderMessages();
+            }
+            if (msg.sender_id !== state.userId) void tandaiRuangDibaca(msg.room_id);
+          } else if (msg.sender_id !== state.userId) {
+            state.unreadByRoom.set(msg.room_id, (state.unreadByRoom.get(msg.room_id) || 0) + 1);
+            renderRooms();
+            sinkronBadge();
+          }
+        })
+        .subscribe();
+    } catch {
+      // Realtime fallback gracefully
+    }
+  }
+
   async function muatDataChat() {
     const banner = document.getElementById("banner-chat-migrasi");
     if (typeof supabaseClient === "undefined") return;
@@ -306,6 +624,10 @@
       state.userId = sesi?.session?.user?.id || null;
       state.userEmail = sesi?.session?.user?.email || "";
       if (!state.userId) return;
+
+      await muatDaftarAdmin();
+      langgananPresence();
+      siarkanPerubahanPresence();
 
       const { data: rooms, error } = await supabaseClient
         .from("admin_chat_rooms")
@@ -331,64 +653,22 @@
           .upsert({ room_id: umum.id, user_id: state.userId }, { onConflict: "room_id,user_id", ignoreDuplicates: true });
       }
 
-      const { data: admins } = await supabaseClient
-        .from("admin_users")
-        .select("id, email, nama_tampilan, peran");
-      state.admins = Array.isArray(admins) ? admins : [];
+      await muatAnggotaRuang(state.rooms);
 
       renderRooms();
       if (!state.activeRoomId && state.rooms.length) {
         if (window.innerWidth >= 900) {
           void bukaRuang(state.rooms[0].id);
         }
+      } else {
+        perbaruiHeaderRuang(state.rooms.find((r) => r.id === state.activeRoomId));
       }
-      langgananRealtime();
+      langgananRealtimePesan();
       sinkronBadge();
+      siarkanPerubahanPresence();
     } catch {
       state.migrasiAktif = false;
       if (banner) banner.hidden = false;
-    }
-  }
-
-  function langgananRealtime() {
-    if (state.channelMsg || typeof supabaseClient === "undefined" || !supabaseClient.channel || !state.migrasiAktif) return;
-    try {
-      state.channelMsg = supabaseClient
-        .channel("himpalubi-admin-chat-messages")
-        .on("postgres_changes", { event: "INSERT", schema: "public", table: "admin_chat_messages" }, (payload) => {
-          const msg = payload.new;
-          if (!msg) return;
-          if (msg.room_id === state.activeRoomId) {
-            if (!state.messages.some((m) => m.id === msg.id)) {
-              state.messages.push(msg);
-              renderMessages();
-            }
-            if (msg.sender_id !== state.userId) void tandaiRuangDibaca(msg.room_id);
-          } else if (msg.sender_id !== state.userId) {
-            state.unreadByRoom.set(msg.room_id, (state.unreadByRoom.get(msg.room_id) || 0) + 1);
-            renderRooms();
-            sinkronBadge();
-          }
-        })
-        .subscribe();
-
-      state.channelPresence = supabaseClient.channel("himpalubi-admin-presence", {
-        config: { presence: { key: state.userId } },
-      });
-      state.channelPresence
-        .on("presence", { event: "sync" }, () => {
-          const ps = state.channelPresence.presenceState();
-          state.onlineIds = new Set(Object.keys(ps || {}));
-          renderRooms();
-          perbaruiHeaderRuang(state.rooms.find((r) => r.id === state.activeRoomId));
-        })
-        .subscribe(async (status) => {
-          if (status === "SUBSCRIBED") {
-            await state.channelPresence.track({ email: state.userEmail, online_at: new Date().toISOString() });
-          }
-        });
-    } catch {
-      // Realtime fallback gracefully
     }
   }
 
@@ -503,7 +783,10 @@
         <div id="wrap-chat-target-dm" hidden>
           <label for="chat-new-target" class="block text-xs font-semibold text-on-surface mb-1">Pilih Rekan Admin</label>
           <select id="chat-new-target" name="target_user" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-sm min-h-[44px]">
-            ${state.admins.filter((a) => a.id !== state.userId).map((a) => `<option value="${esc(a.id)}">${esc(a.nama_tampilan || a.email)}</option>`).join("")}
+            ${state.admins.filter((a) => a.id !== state.userId).map((a) => {
+              const st = apakahAdminOnline(a.id) ? " (Aktif)" : " (Tidak aktif)";
+              return `<option value="${esc(a.id)}">${esc(labelAdmin(a))}${st}</option>`;
+            }).join("")}
           </select>
         </div>
         <div>
@@ -533,7 +816,7 @@
       if (tipe === "direct") {
         if (!targetId) return;
         const peer = state.admins.find((a) => a.id === targetId);
-        nama = peer ? (peer.nama_tampilan || peer.email.split("@")[0]) : "Obrolan Pribadi";
+        nama = peer ? labelAdmin(peer) : "Obrolan Pribadi";
       } else if (!nama) {
         if (typeof tampilkanToast === "function") tampilkanToast("Nama grup wajib diisi.", "gagal");
         return;
@@ -548,8 +831,13 @@
         return;
       }
       const members = [{ room_id: room.id, user_id: state.userId, peran_room: "pemilik" }];
-      if (tipe === "direct" && targetId) members.push({ room_id: room.id, user_id: targetId, peran_room: "anggota" });
+      const memberSet = new Set([state.userId]);
+      if (tipe === "direct" && targetId) {
+        members.push({ room_id: room.id, user_id: targetId, peran_room: "anggota" });
+        memberSet.add(targetId);
+      }
       await supabaseClient.from("admin_chat_members").insert(members);
+      state.membersByRoom.set(room.id, memberSet);
       state.rooms.unshift(room);
       tutup();
       renderRooms();
@@ -565,6 +853,10 @@
     document.getElementById("chat-room-list")?.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-room-id]");
       if (btn) void bukaRuang(btn.dataset.roomId);
+    });
+    document.getElementById("chat-admin-presence-strip")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-dm-admin-id]");
+      if (btn) void mulaiDmDenganAdmin(btn.dataset.dmAdminId);
     });
     document.getElementById("btn-chat-back")?.addEventListener("click", () => {
       document.getElementById("adm-chat-shell")?.classList.remove("show-thread");
@@ -609,9 +901,17 @@
     muatUlang: muatDataChat,
     bukaRuang,
     jumlahUnread: hitungTotalUnread,
+    isOnline: (uid) => apakahAdminOnline(uid, state.onlineIds),
+    onlineIds: () => Array.from(state.onlineIds),
+    daftarAdminPresence: () => urutkanAdminPresence(state.admins, state.onlineIds, state.userId),
     bersihkanTeksPesan,
     formatTanggalSeparator,
     inisialAvatar,
     apakahPesanBerdekatan,
+    apakahAdminOnline,
+    hitungRekanOnline,
+    cariPeerRuangDirect,
+    hitungStatusRuang,
+    urutkanAdminPresence,
   };
 })(typeof window !== "undefined" ? window : globalThis);

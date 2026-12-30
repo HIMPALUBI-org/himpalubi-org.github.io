@@ -4,14 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>HIMPALUBI UNIPAR Jember | Himpunan Mahasiswa PLB</title>
-  <meta name="description" content="Situs resmi HIMPALUBI UNIPAR Jember, Himpunan Mahasiswa Pendidikan Luar Biasa Universitas PGRI Argopuro Jember: kegiatan, berita, pengurus, dan pendaftaran anggota.">
+  <meta name="description" content="Situs resmi HIMPALUBI UNIPAR Jember, Himpunan Mahasiswa Pendidikan Luar Biasa: profil, berita, kegiatan, struktur pengurus, dan pendaftaran anggota.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <meta name="application-name" content="HIMPALUBI UNIPAR Jember">
+  <meta name="apple-mobile-web-app-title" content="HIMPALUBI">
   <link rel="canonical" href="https://himpalubi-org.github.io/">
+  <link rel="alternate" hreflang="id" href="https://himpalubi-org.github.io/">
+  <link rel="alternate" hreflang="x-default" href="https://himpalubi-org.github.io/">
   
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="HIMPALUBI UNIPAR Jember">
   <meta property="og:locale" content="id_ID">
+  <meta property="og:locale:alternate" content="en_US">
   <meta property="og:title" content="HIMPALUBI UNIPAR Jember | Himpunan Mahasiswa PLB">
-  <meta property="og:description" content="Situs resmi HIMPALUBI UNIPAR Jember, Himpunan Mahasiswa Pendidikan Luar Biasa Universitas PGRI Argopuro Jember: kegiatan, berita, pengurus, dan pendaftaran anggota.">
+  <meta property="og:description" content="Situs resmi HIMPALUBI UNIPAR Jember, Himpunan Mahasiswa Pendidikan Luar Biasa: profil, berita, kegiatan, struktur pengurus, dan pendaftaran anggota.">
   <meta property="og:image" content="https://himpalubi-org.github.io/img/og-default.png">
   <meta property="og:url" content="https://himpalubi-org.github.io/">
   <meta name="twitter:card" content="summary_large_image">
@@ -48,7 +54,23 @@
       "https://www.youtube.com/@himpalubiunipar1032",
       "https://www.tiktok.com/@hmps_himpalubi"
     ],
-    "areaServed": "Jember, Jawa Timur, Indonesia",
+    "areaServed": [
+      { "@type": "City", "name": "Jember" },
+      { "@type": "Country", "name": "Indonesia" }
+    ],
+    "knowsAbout": [
+      "Pendidikan Luar Biasa",
+      "Special Education",
+      "Inclusive Education",
+      "Organisasi Mahasiswa",
+      "Advokasi Disabilitas"
+    ],
+    "contactPoint": {
+      "@type": "ContactPoint",
+      "contactType": "organization",
+      "email": "himpalubi@unipar.ac.id",
+      "availableLanguage": ["Indonesian", "English"]
+    },
     "parentOrganization": {
       "@type": "CollegeOrUniversity",
       "name": "Universitas PGRI Argopuro Jember"
@@ -66,6 +88,25 @@
     "url": "https://himpalubi-org.github.io/",
     "inLanguage": "id-ID",
     "publisher": { "@id": "https://himpalubi-org.github.io/#organization" }
+  }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    "name": "Navigasi Utama HIMPALUBI UNIPAR Jember",
+    "itemListElement": [
+      { "@type": "SiteNavigationElement", "position": 1, "name": "Tentang Kami", "url": "https://himpalubi-org.github.io/tentang.html" },
+      { "@type": "SiteNavigationElement", "position": 2, "name": "Berita & Publikasi", "url": "https://himpalubi-org.github.io/berita.html" },
+      { "@type": "SiteNavigationElement", "position": 3, "name": "Agenda Kegiatan", "url": "https://himpalubi-org.github.io/kegiatan.html" },
+      { "@type": "SiteNavigationElement", "position": 4, "name": "Struktur Kepengurusan", "url": "https://himpalubi-org.github.io/struktur.html" },
+      { "@type": "SiteNavigationElement", "position": 5, "name": "Program Kerja", "url": "https://himpalubi-org.github.io/program-kerja.html" },
+      { "@type": "SiteNavigationElement", "position": 6, "name": "Galeri Dokumentasi", "url": "https://himpalubi-org.github.io/galeri.html" },
+      { "@type": "SiteNavigationElement", "position": 7, "name": "Info Lomba", "url": "https://himpalubi-org.github.io/lomba.html" },
+      { "@type": "SiteNavigationElement", "position": 8, "name": "Pendaftaran Anggota Baru", "url": "https://himpalubi-org.github.io/pendaftaran.html" },
+      { "@type": "SiteNavigationElement", "position": 9, "name": "Kontak Sekretariat", "url": "https://himpalubi-org.github.io/kontak.html" }
+    ]
   }
   </script>
 
@@ -494,8 +535,28 @@
 
   </main>
 
-  <!-- Footer Slot (Dimuat otomatis dari partials/footer.html) -->
-  <div id="site-footer-slot"></div>
+  <!-- Footer Slot (Fallback tautan statis untuk perayap mesin pencari; diperbarui penuh oleh partials/footer.html) -->
+  <div id="site-footer-slot">
+    <footer class="w-full bg-inverse-surface text-surface-bright border-t border-surface-container-lowest/10">
+      <nav aria-label="Navigasi halaman utama HIMPALUBI" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 py-8 flex flex-wrap gap-x-5 gap-y-2 text-sm text-secondary-fixed-dim">
+        <a href="tentang.html">Tentang Kami</a>
+        <a href="struktur.html">Struktur Pengurus</a>
+        <a href="program-kerja.html">Program Kerja</a>
+        <a href="kegiatan.html">Agenda Kegiatan</a>
+        <a href="berita.html">Berita &amp; Publikasi</a>
+        <a href="lomba.html">Info Lomba</a>
+        <a href="galeri.html">Galeri Dokumentasi</a>
+        <a href="pendaftaran.html">Pendaftaran Anggota</a>
+        <a href="oprec-pengurus.html">OPREC Pengurus</a>
+        <a href="pendaftaran-kepanitiaan.html">Pendaftaran Kepanitiaan</a>
+        <a href="pengumuman-oprec.html">Pengumuman OPREC</a>
+        <a href="hmps.html">Direktori HMPS</a>
+        <a href="kampus.html">Direktori UKM</a>
+        <a href="kontak.html">Kontak</a>
+        <a href="privasi.html">Kebijakan Privasi</a>
+      </nav>
+    </footer>
+  </div>
 
   <!-- Backend Integration Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous" defer></script>

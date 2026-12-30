@@ -348,8 +348,8 @@ test("Chat Antar-Admin 2.0: fix bubble whitespace, clearance a11y FAB, tanpa win
   ]) {
     assert.match(html, new RegExp(`id="${id}"`), `Elemen #${id} harus ada di dashboard.html`);
   }
-  assert.match(html, /css\/admin\.css\?v=4\.4/);
-  assert.match(html, /admin-chat\.js\?v=1\.2/);
+  assert.match(html, /css\/admin\.css\?v=4\.\d+/);
+  assert.match(html, /admin-chat\.js\?v=1\.\d+/);
 
   const sb = { window: {}, globalThis: {} };
   sb.window = sb;
@@ -388,3 +388,98 @@ test("Chat Antar-Admin 2.0: fix bubble whitespace, clearance a11y FAB, tanpa win
     false
   );
 });
+
+test("Admin 2.2: presence real-time ketat (tidak ada titik hijau jika offline) & grid statistik seimbang", async () => {
+  const vm = await import("node:vm");
+  const chat = read("js/admin-chat.js");
+  const adminJs = read("js/admin.js");
+  const css = read("css/admin.css");
+  const html = read("admin/dashboard.html");
+
+  execFileSync(process.execPath, ["--check", "js/admin-chat.js"], { cwd: ROOT });
+  execFileSync(process.execPath, ["--check", "js/admin.js"], { cwd: ROOT });
+
+  assert.doesNotMatch(css, /\.adm-chat-live-pill::before/, "Pill live chat tidak boleh menampilkan titik hijau permanen tanpa kelas .is-online");
+  assert.match(css, /\.adm-chat-live-pill\.is-online::before/, "Titik hijau hanya boleh muncul saat .is-online");
+  assert.match(css, /\.admin-stat-grid\s*\{\s*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/, "Grid 6 kartu statistik harus seimbang 3x2 di desktop");
+  assert.match(html, /id="ringkasan-admin-presence"/);
+  assert.match(html, /id="ringkasan-admin-online-pill"/);
+  assert.match(html, /id="chat-admin-presence-strip"/);
+  assert.match(adminJs, /id="badge-admin-online-tabel"/);
+  assert.match(adminJs, /himpalubi:presence-change/);
+  assert.match(html, /css\/admin\.css\?v=4\.5/);
+  assert.match(html, /admin-chat\.js\?v=1\.3/);
+  assert.match(html, /admin\.js\?v=10\.3/);
+
+  const sb = { window: {}, globalThis: {} };
+  sb.window = sb;
+  sb.globalThis = sb;
+  vm.runInNewContext(chat, sb);
+  const api = sb.HimpalubiChat;
+
+  const admins = [
+    { id: "self", email: "me@himpalubi.or.id", nama_tampilan: "Saya", peran: "utama" },
+    { id: "p1", email: "budi@himpalubi.or.id", nama_tampilan: "Budi", peran: "admin" },
+    { id: "p2", email: "siti@himpalubi.or.id", nama_tampilan: "Siti", peran: "admin" },
+  ];
+  const membersByRoom = new Map([
+    ["dm-budi", new Set(["self", "p1"])],
+    ["dm-siti", new Set(["self", "p2"])],
+    ["grp-umum", new Set(["self", "p1", "p2"])],
+  ]);
+
+  // Hanya diri sendiri online -> rekan DM dan grup harus offline (NO green dot!)
+  const onlySelf = new Set(["self"]);
+  assert.equal(api.apakahAdminOnline("p1", onlySelf), false);
+  assert.equal(api.hitungRekanOnline(onlySelf, "self"), 0);
+  assert.equal(api.hitungStatusRuang({ id: "dm-budi", tipe: "direct", nama: "Budi" }, { userId: "self", onlineIds: onlySelf, membersByRoom, admins }).isOnline, false);
+  assert.equal(api.hitungStatusRuang({ id: "grp-umum", tipe: "group", nama: "Umum" }, { userId: "self", onlineIds: onlySelf, membersByRoom, admins }).isOnline, false);
+
+  // Budi online, Siti offline -> hanya Budi yang aktif!
+  const withBudi = new Set(["self", "p1"]);
+  assert.equal(api.hitungStatusRuang({ id: "dm-budi", tipe: "direct", nama: "Budi" }, { userId: "self", onlineIds: withBudi, membersByRoom, admins }).isOnline, true);
+  assert.equal(api.hitungStatusRuang({ id: "dm-siti", tipe: "direct", nama: "Siti" }, { userId: "self", onlineIds: withBudi, membersByRoom, admins }).isOnline, false);
+  const grpStatus = api.hitungStatusRuang({ id: "grp-umum", tipe: "group", nama: "Umum" }, { userId: "self", onlineIds: withBudi, membersByRoom, admins });
+  assert.equal(grpStatus.isOnline, true);
+  assert.equal(grpStatus.rekanOnline, 1);
+
+  // Urutan presence: online dulu (self ditandai), offline terakhir
+  const sorted = api.urutkanAdminPresence(admins, withBudi, "self");
+  assert.equal(sorted[0].id, "self");
+  assert.equal(sorted[0].isOnline, true);
+  assert.equal(sorted[1].id, "p1");
+  assert.equal(sorted[1].isOnline, true);
+  assert.equal(sorted[2].id, "p2");
+  assert.equal(sorted[2].isOnline, false);
+});
+
+test("Admin 2.3: dropdown 5 peran RBAC di form undangan & tabel akun admin + SEO internasional", () => {
+  const adminJs = read("js/admin.js");
+  const indexHtml = read("index.html");
+  const sitemap = read("sitemap.xml");
+  const robots = read("robots.txt");
+
+  // 5 peran RBAC tersedia di form undangan & tabel Daftar Akun Admin
+  for (const kode of ["admin_utama", "admin_organisasi", "admin_konten", "admin_komunikasi", "admin_khusus"]) {
+    assert.match(adminJs, new RegExp(kode), `Peran ${kode} harus tersedia di js/admin.js`);
+  }
+  assert.match(adminJs, /name="role_kode"/);
+  assert.match(adminJs, /data-aksi-admin="ubah-role-rbac"/);
+  assert.match(adminJs, /function ubahRoleRbacAdmin/);
+
+  // SEO & akses internasional
+  assert.match(indexHtml, /name="robots"\s+content="index, follow/);
+  assert.match(indexHtml, /name="application-name"\s+content="HIMPALUBI UNIPAR Jember"/);
+  assert.match(indexHtml, /hreflang="id"/);
+  assert.match(indexHtml, /hreflang="x-default"/);
+  assert.match(indexHtml, /SiteNavigationElement/);
+  assert.match(indexHtml, /og:locale:alternate"\s+content="en_US"/);
+  assert.match(indexHtml, /href="tentang\.html"/);
+  assert.match(indexHtml, /href="berita\.html"/);
+  assert.match(indexHtml, /href="kegiatan\.html"/);
+  assert.match(sitemap, /xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml"/);
+  assert.match(sitemap, /hreflang="x-default"/);
+  assert.match(robots, /Allow:\s*\//);
+  assert.match(robots, /Disallow:\s*\/admin\//);
+});
+
