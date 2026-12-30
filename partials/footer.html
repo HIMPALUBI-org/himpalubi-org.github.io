@@ -1,83 +1,119 @@
 <!-- Desktop & Tablet Footer -->
-<footer class="w-full bg-inverse-surface text-surface-bright border-t border-surface-container-lowest/10">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 pt-12 pb-8">
-    <div class="footer-grid grid grid-cols-1 gap-8 mb-10">
-      
-      <!-- Column 1: Identity -->
-      <div class="flex flex-col gap-3">
-        <div class="flex items-center gap-3">
-          <picture>
-            <source srcset="img/logo.webp" type="image/webp">
-            <img src="img/logo.png" alt="Logo HIMPALUBI" class="h-9 w-9 object-contain rounded-full bg-surface-container-lowest/10 p-0.5" width="36" height="36">
-          </picture>
-          <div class="flex flex-col">
-            <span class="text-title-md font-bold text-on-primary tracking-tight">HIMPALUBI</span>
-            <span class="text-label-sm text-secondary-fixed-dim uppercase">UNIPAR Jember</span>
-          </div>
-        </div>
-        <p id="footer-deskripsi" class="text-body-md text-secondary-fixed-dim leading-relaxed">
+<footer class="hf-footer">
+  <div class="hf-accent-bar" aria-hidden="true"></div>
+  <div class="hf-container">
+    <div class="hf-grid">
+
+      <!-- Column 1: Identity & Social Media -->
+      <div class="hf-col hf-col--brand">
+        <a class="hf-brand" href="index.html" aria-label="Beranda HIMPALUBI UNIPAR Jember">
+          <span class="hf-brand__logo-wrap">
+            <picture>
+              <source srcset="img/logo.webp" type="image/webp">
+              <img src="img/logo.png" alt="Logo HIMPALUBI" class="hf-brand__logo" width="38" height="38">
+            </picture>
+          </span>
+          <span class="hf-brand__copy">
+            <span class="hf-brand__title notranslate" translate="no">HIMPALUBI</span>
+            <span class="hf-brand__sub notranslate" translate="no">UNIPAR Jember</span>
+          </span>
+        </a>
+
+        <p id="footer-deskripsi" class="hf-desc">
           Himpunan Mahasiswa Pendidikan Luar Biasa Universitas PGRI Argopuro Jember, bergerak untuk peradaban pendidikan yang inklusif dan aksesibel bagi semua.
         </p>
-        <p id="footer-sosial-label" hidden class="text-label-md font-semibold text-on-primary mt-1">Media sosial</p>
-        <div id="footer-sosial-grup" hidden class="flex flex-wrap gap-2">
-          <a id="footer-instagram" hidden class="px-3.5 py-2 rounded-full bg-surface-container-lowest/10 text-on-primary hover:bg-primary-container text-label-sm font-semibold transition-colors min-h-[44px] inline-flex items-center" target="_blank" rel="noopener noreferrer">Instagram</a>
-          <a id="footer-youtube" hidden class="px-3.5 py-2 rounded-full bg-surface-container-lowest/10 text-on-primary hover:bg-primary-container text-label-sm font-semibold transition-colors min-h-[44px] inline-flex items-center" target="_blank" rel="noopener noreferrer">YouTube</a>
-          <a id="footer-tiktok" hidden class="px-3.5 py-2 rounded-full bg-surface-container-lowest/10 text-on-primary hover:bg-primary-container text-label-sm font-semibold transition-colors min-h-[44px] inline-flex items-center" target="_blank" rel="noopener noreferrer">TikTok</a>
+
+        <div class="hf-social-block">
+          <p id="footer-sosial-label" hidden class="hf-social-label">Media sosial</p>
+          <div id="footer-sosial-grup" hidden class="hf-social-list">
+            <a id="footer-instagram" hidden class="hf-social-btn" target="_blank" rel="noopener noreferrer" aria-label="Instagram HIMPALUBI">
+              <svg class="hf-social-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2.5" y="2.5" width="19" height="19" rx="5"></rect>
+                <circle cx="12" cy="12" r="4.25"></circle>
+                <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"></circle>
+              </svg>
+              <span class="notranslate" translate="no">Instagram</span>
+            </a>
+            <a id="footer-youtube" hidden class="hf-social-btn" target="_blank" rel="noopener noreferrer" aria-label="YouTube HIMPALUBI">
+              <svg class="hf-social-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M21.58 7.19a2.75 2.75 0 0 0-1.94-1.95C17.93 4.78 12 4.78 12 4.78s-5.93 0-7.64.46A2.75 2.75 0 0 0 2.42 7.2 28.6 28.6 0 0 0 2 12a28.6 28.6 0 0 0 .42 4.81 2.75 2.75 0 0 0 1.94 1.95c1.71.46 7.64.46 7.64.46s5.93 0 7.64-.46a2.75 2.75 0 0 0 1.94-1.95A28.6 28.6 0 0 0 22 12a28.6 28.6 0 0 0-.42-4.81ZM10 15.1V8.9l5.2 3.1-5.2 3.1Z"></path>
+              </svg>
+              <span class="notranslate" translate="no">YouTube</span>
+            </a>
+            <a id="footer-tiktok" hidden class="hf-social-btn" target="_blank" rel="noopener noreferrer" aria-label="TikTok HIMPALUBI">
+              <svg class="hf-social-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 1 1-2.88-2.89c.29 0 .56.04.82.12V9.4a6.33 6.33 0 0 0-.82-.05A6.34 6.34 0 1 0 15.83 15.7V8.76a8.18 8.18 0 0 0 4.76 1.52V6.84a4.85 4.85 0 0 1-1-.15Z"></path>
+              </svg>
+              <span class="notranslate" translate="no">TikTok</span>
+            </a>
+          </div>
         </div>
       </div>
 
       <!-- Column 2: Tautan Cepat -->
-      <div class="flex flex-col gap-3">
-        <h2 class="text-title-md text-on-primary font-bold tracking-tight">Tautan Cepat</h2>
-        <ul class="flex flex-col gap-2 text-body-md text-secondary-fixed-dim">
-          <li><a class="hover:text-primary-fixed transition-colors" href="index.html">Beranda</a></li>
-          <li><a class="hover:text-primary-fixed transition-colors" href="tentang.html">Profil Organisasi</a></li>
-          <li><a class="hover:text-primary-fixed transition-colors" href="kegiatan.html">Agenda Kegiatan</a></li>
-          <li><a class="hover:text-primary-fixed transition-colors" href="galeri.html">Dokumentasi</a></li>
-          <li><a class="hover:text-primary-fixed transition-colors" href="berita.html">Berita &amp; Publikasi</a></li>
-          <li><a class="hover:text-primary-fixed transition-colors" href="kampus.html">Direktori UKM</a></li>
-          <li><a class="hover:text-primary-fixed transition-colors" href="hmps.html">Direktori HMPS</a></li>
+      <div class="hf-col">
+        <h2 class="hf-heading">Tautan Cepat</h2>
+        <ul class="hf-links">
+          <li><a href="index.html">Beranda</a></li>
+          <li><a href="tentang.html">Profil Organisasi</a></li>
+          <li><a href="kegiatan.html">Agenda Kegiatan</a></li>
+          <li><a href="galeri.html">Dokumentasi</a></li>
+          <li><a href="berita.html">Berita &amp; Publikasi</a></li>
+          <li><a href="kampus.html">Direktori UKM</a></li>
+          <li><a href="hmps.html">Direktori HMPS</a></li>
         </ul>
       </div>
 
       <!-- Column 3: Layanan Akademik (diisi dari Dashboard > Mitra & Lokasi; tersembunyi bila kosong) -->
-      <div id="footer-layanan" class="flex flex-col gap-3" hidden>
-        <h2 class="text-title-md text-on-primary font-bold tracking-tight">Layanan Akademik</h2>
-        <ul id="footer-layanan-daftar" class="flex flex-col gap-2 text-body-md text-secondary-fixed-dim"></ul>
+      <div id="footer-layanan" class="hf-col" hidden>
+        <h2 class="hf-heading">Layanan Akademik</h2>
+        <ul id="footer-layanan-daftar" class="hf-links hf-links--external"></ul>
       </div>
 
-      <!-- Column 4: Kontak -->
-      <div class="flex flex-col gap-3">
-        <h2 class="text-title-md text-on-primary font-bold tracking-tight">Kontak Sekretariat</h2>
-        <ul class="flex flex-col gap-2.5 text-body-md text-secondary-fixed-dim">
-          <li class="flex items-start gap-2">
-            <span class="material-symbols-outlined text-[18px] text-primary-fixed shrink-0 mt-0.5" aria-hidden="true">location_on</span>
-            <span id="footer-alamat">Gedung PKM, Universitas PGRI Argopuro Jember</span>
+      <!-- Column 4: Kontak Sekretariat -->
+      <div class="hf-col hf-col--contact">
+        <h2 class="hf-heading">Kontak Sekretariat</h2>
+        <ul class="hf-contact-list">
+          <li class="hf-contact-item">
+            <span class="hf-contact-icon" aria-hidden="true">
+              <span class="material-symbols-outlined notranslate" translate="no">location_on</span>
+            </span>
+            <span id="footer-alamat" class="hf-contact-text">Gedung PKM, Universitas PGRI Argopuro Jember</span>
           </li>
-          <li class="flex items-center gap-2">
-            <span class="material-symbols-outlined text-[18px] text-primary-fixed shrink-0" aria-hidden="true">mail</span>
-            <a id="footer-email" class="hover:text-primary-fixed transition-colors" href="mailto:himpalubi@unipar.ac.id">himpalubi@unipar.ac.id</a>
+          <li class="hf-contact-item">
+            <span class="hf-contact-icon" aria-hidden="true">
+              <span class="material-symbols-outlined notranslate" translate="no">mail</span>
+            </span>
+            <a id="footer-email" class="hf-contact-link notranslate" translate="no" href="mailto:himpalubi@unipar.ac.id">himpalubi@unipar.ac.id</a>
           </li>
-          <li id="footer-telepon-baris" hidden class="flex items-center gap-2">
-            <span class="material-symbols-outlined text-[18px] text-primary-fixed shrink-0" aria-hidden="true">call</span>
-            <span id="footer-telepon"></span>
+          <li id="footer-telepon-baris" hidden class="hf-contact-item">
+            <span class="hf-contact-icon" aria-hidden="true">
+              <span class="material-symbols-outlined notranslate" translate="no">call</span>
+            </span>
+            <span id="footer-telepon" class="hf-contact-text notranslate" translate="no"></span>
           </li>
         </ul>
       </div>
 
     </div>
 
-    <!-- Crimson Divider Strip -->
-    <div class="w-full h-[2px] bg-primary-container mb-6" aria-hidden="true"></div>
+    <!-- Subtle Crimson Gradient Divider -->
+    <div class="hf-divider" aria-hidden="true"></div>
 
     <!-- Copyright Bar -->
-    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 text-label-md text-secondary-fixed-dim">
-      <p>&copy; <span id="tahun">2026</span> HIMPALUBI UNIPAR Jember. Seluruh Hak Cipta Dilindungi.</p>
-      <div class="flex flex-wrap items-center justify-center gap-5">
-        <a class="hover:text-primary-fixed transition-colors" href="tentang.html">Tentang Organisasi</a>
-        <a class="hover:text-primary-fixed transition-colors" href="kontak.html">Bantuan &amp; Kontak</a>
-        <a class="hover:text-primary-fixed transition-colors" href="admin/login.html">Portal Admin</a>
+    <div class="hf-bottom">
+      <div class="hf-copyright">
+        <p class="hf-copyright__text">&copy; <span id="tahun">2025</span> <span class="notranslate" translate="no">HIMPALUBI UNIPAR Jember.</span>&nbsp;<span>Seluruh Hak Cipta Dilindungi.</span></p>
+        <span class="hf-period-tag">Pengurus Periode 2025–2026</span>
       </div>
+      <nav class="hf-bottom-nav" aria-label="Tautan bawah">
+        <a class="hf-bottom-link" href="tentang.html">Tentang Organisasi</a>
+        <a class="hf-bottom-link" href="kontak.html">Bantuan &amp; Kontak</a>
+        <a class="hf-bottom-link hf-bottom-link--admin" href="admin/login.html">
+          <span class="material-symbols-outlined hf-admin-icon notranslate" translate="no" aria-hidden="true">admin_panel_settings</span>
+          <span>Portal Admin</span>
+        </a>
+      </nav>
     </div>
   </div>
 </footer>

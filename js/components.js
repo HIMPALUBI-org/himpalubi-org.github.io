@@ -41,7 +41,7 @@ async function muatKomponen() {
 
   const [headerRes, footerRes] = await Promise.all([
     headerSlot ? fetch(BASE + "partials/header.html?v=6.6").catch((e) => { console.error("Gagal memuat header", e); return null; }) : Promise.resolve(null),
-    footerSlot ? fetch(BASE + "partials/footer.html?v=6.3").catch((e) => { console.error("Gagal memuat footer", e); return null; }) : Promise.resolve(null),
+    footerSlot ? fetch(BASE + "partials/footer.html?v=6.4").catch((e) => { console.error("Gagal memuat footer", e); return null; }) : Promise.resolve(null),
   ]);
 
   if (headerSlot && headerRes && headerRes.ok) {
@@ -70,7 +70,7 @@ async function muatKomponen() {
       footerSlot.innerHTML = await footerRes.text();
       perbaikiJalurRelatif(footerSlot);
       const elTahun = document.getElementById("tahun");
-      if (elTahun) elTahun.textContent = new Date().getFullYear();
+      if (elTahun) elTahun.textContent = "2025";
       if (typeof muatPengaturanFooter === "function") muatPengaturanFooter();
       if (typeof muatJaringanKampus === "function") muatJaringanKampus();
       if (window.HimpalubiLang && typeof window.HimpalubiLang.terapkan === "function") {

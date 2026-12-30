@@ -565,3 +565,41 @@ test("RBAC Mode Sederhana: 5 grup menu sidebar, rekomendasi peran, dan sinkronis
   assert.equal(rows.length, 2 * api.AKSI_LIST.length + 4 * 1);
   assert.equal(rows.every((r) => r.role_id === "r1"), true);
 });
+
+test("Footer publik modern: hak cipta terkunci 2025, semua ID dinamis terjaga, dan aman dari FAB aksesibilitas", () => {
+  const footer = read("partials/footer.html");
+  const components = read("js/components.js");
+  const styleCss = read("css/style.css");
+  const langJs = read("js/lang-switcher.js");
+
+  assert.match(footer, /<span id="tahun">2025<\/span>/, "Tahun hak cipta di partials/footer.html wajib 2025");
+  assert.doesNotMatch(footer, /<span id="tahun">2026<\/span>/);
+  assert.match(footer, /Pengurus Periode 2025–2026/);
+  assert.match(components, /partials\/footer\.html\?v=6\.4/);
+  assert.match(components, /if \(elTahun\) elTahun\.textContent = "2025";/);
+  assert.doesNotMatch(components, /elTahun\.textContent = new Date\(\)\.getFullYear\(\)/);
+
+  for (const id of [
+    "footer-deskripsi",
+    "footer-sosial-label",
+    "footer-sosial-grup",
+    "footer-instagram",
+    "footer-youtube",
+    "footer-tiktok",
+    "footer-layanan",
+    "footer-layanan-daftar",
+    "footer-alamat",
+    "footer-email",
+    "footer-telepon-baris",
+    "footer-telepon",
+    "tahun",
+  ]) {
+    assert.match(footer, new RegExp(`id="${id}"`), `ID dinamis #${id} wajib tetap ada di partials/footer.html`);
+  }
+
+  assert.match(footer, /class="hf-social-icon"/);
+  assert.match(styleCss, /\.hf-bottom\s*\{[\s\S]*padding-right:\s*5rem/);
+  assert.match(langJs, /"Pengurus Periode 2025–2026":\s*"Board Term 2025–2026"/);
+  assert.match(langJs, /"Media sosial":\s*"Social Media"/);
+});
+

@@ -187,6 +187,9 @@
     "Portal Admin": "Admin Portal",
     "Seluruh Hak Cipta Dilindungi.": "All Rights Reserved.",
     "Kebijakan Privasi": "Privacy Policy",
+    "Media sosial": "Social Media",
+    "Pengurus Periode 2025–2026": "Board Term 2025–2026",
+    "Agenda Kegiatan": "Activity Agenda",
   };
 
   const PLACEHOLDER_ID_EN = {
