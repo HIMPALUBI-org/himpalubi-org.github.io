@@ -3502,14 +3502,16 @@ function tampilkanBagianAdmin(idBagian, tabTargetId) {
   } else if (idBagian === "ringkasan" && typeof window.muatRingkasanPendaftaranGabungan === "function") {
     void window.muatRingkasanPendaftaranGabungan();
   } else if (idBagian === "chat-admin" && window.HimpalubiChat) {
-    void window.HimpalubiChat.muatUlang();
+    if (typeof window.HimpalubiChat.muatUlang === "function") void window.HimpalubiChat.muatUlang();
+    else if (typeof window.HimpalubiChat.muatDataChat === "function") void window.HimpalubiChat.muatDataChat();
   } else if (idBagian === "pengumuman-internal" && window.HimpalubiAnnouncements) {
-    void window.HimpalubiAnnouncements.muatUlang();
-  } else if (idBagian === "handbook-admin" && window.HimpalubiHandbook) {
+    if (typeof window.HimpalubiAnnouncements.muatUlang === "function") void window.HimpalubiAnnouncements.muatUlang();
+    else if (typeof window.HimpalubiAnnouncements.muat === "function") void window.HimpalubiAnnouncements.muat();
+  } else if (idBagian === "handbook-admin" && typeof window.HimpalubiHandbook?.muatUlang === "function") {
     void window.HimpalubiHandbook.muatUlang();
-  } else if (idBagian === "audit-log" && window.HimpalubiAudit) {
+  } else if (idBagian === "audit-log" && typeof window.HimpalubiAudit?.muatAuditLog === "function") {
     void window.HimpalubiAudit.muatAuditLog();
-  } else if (idBagian === "diagnostik-sistem" && window.HimpalubiAudit) {
+  } else if (idBagian === "diagnostik-sistem" && typeof window.HimpalubiAudit?.jalankanDiagnostikSistem === "function") {
     void window.HimpalubiAudit.jalankanDiagnostikSistem();
   }
   tutupDrawerMobile();

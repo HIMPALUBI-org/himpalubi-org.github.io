@@ -757,6 +757,7 @@
   global.HimpalubiAnnouncements = {
     inisialisasi,
     muat,
+    muatUlang: muat,
     jumlahUnread,
     bukaModalKirimWa,
     bukaModalShareWeb,

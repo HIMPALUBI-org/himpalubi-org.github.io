@@ -238,7 +238,7 @@
     }
   </style>
   <link rel="stylesheet" href="../css/tailwind.css?v=1.0">
-  <link rel="stylesheet" href="../css/admin.css?v=4.3">
+  <link rel="stylesheet" href="../css/admin.css?v=4.4">
   <link rel="stylesheet" href="../css/accessibility.css?v=1.0">
   <script src="../js/accessibility/settings.js?v=1.0"></script>
 </head>
@@ -2932,47 +2932,77 @@
         <div id="adm-chat-shell" class="adm-chat-shell">
           <aside class="adm-chat-sidebar" aria-label="Daftar ruang percakapan admin">
             <div class="adm-chat-sidebar__head">
-              <div class="flex items-center justify-between gap-2 mb-2.5">
-                <strong class="text-sm text-on-surface">Percakapan</strong>
-                <span class="adm-pill adm-pill--neutral">Realtime</span>
+              <div class="adm-chat-sidebar__top">
+                <div class="flex items-center gap-2 min-w-0">
+                  <strong class="text-sm font-bold text-on-surface truncate">Percakapan</strong>
+                  <span id="chat-online-count" class="adm-chat-live-pill">Siap</span>
+                </div>
+                <button type="button" id="btn-chat-new-room-side" class="adm-chat-add-btn" title="Buat ruang atau DM baru" aria-label="Buat ruang atau DM baru">
+                  <span class="material-symbols-outlined text-[19px]" aria-hidden="true">edit_square</span>
+                </button>
               </div>
-              <input type="search" id="chat-room-search" placeholder="Cari ruang atau admin..." aria-label="Cari ruang atau admin" class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
+              <div class="adm-chat-search-wrap">
+                <span class="material-symbols-outlined adm-chat-search-icon" aria-hidden="true">search</span>
+                <input type="search" id="chat-room-search" class="adm-chat-search" placeholder="Cari ruang atau admin..." aria-label="Cari ruang atau admin">
+              </div>
             </div>
             <div id="chat-room-list" class="adm-chat-room-list" role="list">
-              <p class="text-xs text-secondary text-center py-6 m-0">Memuat ruang percakapan...</p>
+              <div class="adm-chat-empty-side">
+                <span class="material-symbols-outlined" aria-hidden="true">sync</span>
+                <p>Memuat ruang percakapan...</p>
+              </div>
             </div>
           </aside>
 
           <div class="adm-chat-main">
             <div class="adm-chat-header">
-              <div class="flex items-center gap-2.5 min-w-0">
+              <div class="flex items-center gap-3 min-w-0">
                 <button type="button" id="btn-chat-back" class="adm-chat-back-btn adm-btn-icon" aria-label="Kembali ke daftar percakapan">
                   <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
                 </button>
+                <span id="chat-active-avatar" class="adm-chat-header-avatar" aria-hidden="true">
+                  <span class="material-symbols-outlined text-[19px]">forum</span>
+                </span>
                 <div class="min-w-0">
                   <h2 id="chat-active-title" class="text-sm sm:text-base font-bold text-on-surface m-0 truncate">Pilih percakapan</h2>
-                  <p id="chat-active-sub" class="text-xs text-secondary m-0 truncate">Klik salah satu ruang di sebelah kiri untuk mulai berdiskusi.</p>
+                  <p id="chat-active-sub" class="text-xs text-secondary m-0 truncate">Pilih ruang di sebelah kiri untuk mulai berdiskusi.</p>
                 </div>
               </div>
+              <span id="chat-active-status" class="adm-chat-status-pill" hidden>
+                <span class="adm-chat-status-dot" aria-hidden="true"></span>
+                <span data-status-text>Siap</span>
+              </span>
             </div>
 
             <div id="chat-messages-box" class="adm-chat-messages" aria-live="polite">
-              <p class="text-xs text-secondary text-center my-auto">Belum ada percakapan dipilih.</p>
+              <div class="adm-chat-empty">
+                <span class="adm-chat-empty__icon"><span class="material-symbols-outlined" aria-hidden="true">forum</span></span>
+                <h3>Mulai Koordinasi Pengurus</h3>
+                <p>Pilih salah satu ruang di sebelah kiri atau buat obrolan baru untuk berdiskusi secara realtime.</p>
+              </div>
             </div>
 
             <form id="form-chat-composer" class="adm-chat-composer">
-              <label for="chat-file-input" class="adm-btn-icon cursor-pointer" title="Lampirkan berkas (maks. 5 MB)" aria-label="Lampirkan berkas">
-                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">attach_file</span>
-                <input type="file" id="chat-file-input" class="sr-only">
-              </label>
-              <div class="flex-1 min-w-0 flex flex-col gap-1">
-                <span id="chat-file-label" class="text-[11px] text-primary font-semibold truncate hidden"></span>
-                <textarea id="chat-message-input" rows="1" placeholder="Tulis pesan untuk pengurus... (Enter untuk kirim)" aria-label="Tulis pesan chat"></textarea>
+              <div id="chat-file-chip" class="adm-chat-file-chip hidden" hidden>
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">description</span>
+                <span id="chat-file-label" class="truncate"></span>
+                <button type="button" id="btn-chat-clear-file" class="adm-chat-file-clear" aria-label="Hapus lampiran">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">close</span>
+                </button>
               </div>
-              <button type="submit" id="btn-chat-send" class="adm-btn-primary" aria-label="Kirim pesan">
-                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">send</span>
-                <span class="hidden sm:inline">Kirim</span>
-              </button>
+              <div class="adm-chat-composer-row">
+                <div class="adm-chat-composer-pill">
+                  <label for="chat-file-input" class="adm-chat-attach-btn" title="Lampirkan berkas (maks. 5 MB)" aria-label="Lampirkan berkas">
+                    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">attach_file</span>
+                    <input type="file" id="chat-file-input" class="sr-only">
+                  </label>
+                  <textarea id="chat-message-input" rows="1" placeholder="Tulis pesan... (Enter kirim, Shift+Enter baris baru)" aria-label="Tulis pesan chat"></textarea>
+                </div>
+                <button type="submit" id="btn-chat-send" class="adm-chat-send-btn" aria-label="Kirim pesan">
+                  <span class="material-symbols-outlined text-[19px]" aria-hidden="true">send</span>
+                  <span class="hidden sm:inline">Kirim</span>
+                </button>
+              </div>
             </form>
           </div>
         </div>
@@ -3198,10 +3228,10 @@
   <script src="../js/admin-rbac.js?v=1.0"></script>
   <script src="../js/admin-notifications.js?v=1.0"></script>
   <script src="../js/admin-search.js?v=1.0"></script>
-  <script src="../js/admin-announcements.js?v=1.2"></script>
-  <script src="../js/admin-chat.js?v=1.0"></script>
+  <script src="../js/admin-announcements.js?v=1.3"></script>
+  <script src="../js/admin-chat.js?v=1.2"></script>
   <script src="../js/admin-handbook.js?v=1.0"></script>
-  <script src="../js/admin.js?v=10.0"></script>
+  <script src="../js/admin.js?v=10.1"></script>
   <script src="../js/rekrutmen.js?v=3.2"></script>
   <script src="../js/admin-rekrutmen.js?v=4.0"></script>
   <script src="../js/admin-studio.js?v=1.0"></script>

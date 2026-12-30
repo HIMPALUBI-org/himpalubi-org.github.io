@@ -305,4 +305,86 @@ test("Google Sheets Direct Sync & Notifikasi WA Kelulusan OPREC/Kepanitiaan", as
   assert.match(pesan.url, /^https:\/\/wa\.me\/6281234567890\?text=/);
 });
 
+test("Kontrak metode navigasi tampilkanBagianAdmin cocok dengan API modul admin", () => {
+  const ann = read("js/admin-announcements.js");
+  const chat = read("js/admin-chat.js");
+  const handbook = read("js/admin-handbook.js");
+  const audit = read("js/admin-audit.js");
+  const adminJs = read("js/admin.js");
 
+  assert.match(ann, /muatUlang\s*:\s*muat/, "HimpalubiAnnouncements wajib mengekspor muatUlang");
+  assert.match(chat, /muatUlang\s*:\s*muatDataChat/, "HimpalubiChat wajib mengekspor muatUlang");
+  assert.match(handbook, /\bmuatUlang\b/, "HimpalubiHandbook wajib mengekspor muatUlang");
+  assert.match(audit, /\bmuatAuditLog\b/, "HimpalubiAudit wajib mengekspor muatAuditLog");
+  assert.match(audit, /\bjalankanDiagnostikSistem\b/, "HimpalubiAudit wajib mengekspor jalankanDiagnostikSistem");
+  assert.match(adminJs, /typeof window\.HimpalubiAnnouncements\.muatUlang === "function"/);
+  assert.match(adminJs, /typeof window\.HimpalubiChat\.muatUlang === "function"/);
+});
+
+test("Chat Antar-Admin 2.0: fix bubble whitespace, clearance a11y FAB, tanpa window.open, dan helper murni", async () => {
+  const vm = await import("node:vm");
+  const chat = read("js/admin-chat.js");
+  const css = read("css/admin.css");
+  const html = read("admin/dashboard.html");
+
+  execFileSync(process.execPath, ["--check", "js/admin-chat.js"], { cwd: ROOT });
+
+  assert.doesNotMatch(chat, /\bwindow\.open\s*\(/, "Chat tidak boleh memakai window.open");
+  assert.doesNotMatch(chat, /\bwindow\.alert\s*\(/, "Chat tidak boleh memakai window.alert");
+  assert.match(chat, /adm-chat-msg__text/, "Teks pesan harus dibungkus .adm-chat-msg__text agar spasi template literal tidak jadi tinggi kosong");
+  assert.match(chat, /adm-chat-date-sep/, "Chat harus mendukung pemisah tanggal");
+  assert.match(css, /\.adm-chat-msg__text\s*\{[\s\S]*white-space:\s*pre-wrap/, "white-space: pre-wrap hanya boleh pada .adm-chat-msg__text");
+  assert.doesNotMatch(css, /\.adm-chat-msg__bubble\s*\{[^}]*white-space:\s*pre-wrap/, ".adm-chat-msg__bubble tidak boleh memakai white-space: pre-wrap");
+  assert.match(css, /\.adm-chat-composer\s*\{[\s\S]*padding:\s*0\.85rem\s+5\.5rem/, "Composer harus memberi jarak kanan aman dari tombol aksesibilitas");
+
+  for (const id of [
+    "chat-online-count",
+    "btn-chat-new-room-side",
+    "chat-active-avatar",
+    "chat-active-status",
+    "chat-file-chip",
+    "btn-chat-clear-file",
+    "btn-chat-send",
+  ]) {
+    assert.match(html, new RegExp(`id="${id}"`), `Elemen #${id} harus ada di dashboard.html`);
+  }
+  assert.match(html, /css\/admin\.css\?v=4\.4/);
+  assert.match(html, /admin-chat\.js\?v=1\.2/);
+
+  const sb = { window: {}, globalThis: {} };
+  sb.window = sb;
+  sb.globalThis = sb;
+  vm.runInNewContext(chat, sb);
+  const api = sb.HimpalubiChat;
+
+  assert.equal(api.bersihkanTeksPesan("  \r\n  Halo pengurus  \r\n  "), "Halo pengurus");
+  assert.equal(api.inisialAvatar("Umum Pengurus", "group"), "#");
+  assert.equal(api.inisialAvatar("Budi Santoso", "direct"), "BS");
+  assert.equal(api.inisialAvatar("areklongorbanget", "direct"), "A");
+
+  const ref = new Date("2026-12-30T10:00:00.000Z");
+  assert.equal(api.formatTanggalSeparator("2026-12-30T02:00:00.000Z", ref), "Hari Ini");
+  assert.equal(api.formatTanggalSeparator("2026-12-29T10:00:00.000Z", ref), "Kemarin");
+
+  assert.equal(
+    api.apakahPesanBerdekatan(
+      { sender_id: "u1", created_at: "2026-12-30T10:00:00.000Z" },
+      { sender_id: "u1", created_at: "2026-12-30T10:02:00.000Z" }
+    ),
+    true
+  );
+  assert.equal(
+    api.apakahPesanBerdekatan(
+      { sender_id: "u1", created_at: "2026-12-30T10:00:00.000Z" },
+      { sender_id: "u2", created_at: "2026-12-30T10:01:00.000Z" }
+    ),
+    false
+  );
+  assert.equal(
+    api.apakahPesanBerdekatan(
+      { sender_id: "u1", created_at: "2026-12-30T10:00:00.000Z" },
+      { sender_id: "u1", created_at: "2026-12-30T10:20:00.000Z" }
+    ),
+    false
+  );
+});

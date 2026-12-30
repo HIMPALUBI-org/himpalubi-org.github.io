@@ -26,6 +26,40 @@
     return String(val ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
 
+  function bersihkanTeksPesan(val) {
+    return String(val ?? "").replace(/\r\n/g, "\n").trim();
+  }
+
+  function kunciTanggal(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function formatTanggalSeparator(iso, referensi = new Date()) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    const key = kunciTanggal(d.toISOString());
+    const todayKey = kunciTanggal(referensi.toISOString());
+    const kemarinDate = new Date(referensi);
+    kemarinDate.setDate(kemarinDate.getDate() - 1);
+    const yesterdayKey = kunciTanggal(kemarinDate.toISOString());
+    if (key === todayKey) return "Hari Ini";
+    if (key === yesterdayKey) return "Kemarin";
+    try {
+      return new Intl.DateTimeFormat("id-ID", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        year: d.getFullYear() !== referensi.getFullYear() ? "numeric" : undefined,
+      }).format(d);
+    } catch {
+      return key;
+    }
+  }
+
   function formatJam(iso) {
     if (!iso) return "";
     try {
@@ -35,11 +69,30 @@
     }
   }
 
+  function inisialAvatar(nama, tipe) {
+    if (tipe === "group") return "#";
+    const bersih = String(nama || "A").trim();
+    if (!bersih) return "A";
+    const kata = bersih.split(/\s+/).filter(Boolean);
+    if (kata.length >= 2) return (kata[0][0] + kata[1][0]).toUpperCase();
+    return bersih.slice(0, 1).toUpperCase();
+  }
+
   function namaAdmin(userId) {
     if (userId === state.userId) return "Anda";
     const found = state.admins.find((a) => a.id === userId);
     if (!found) return "Pengurus";
     return found.nama_tampilan || (found.email ? found.email.split("@")[0] : "Pengurus");
+  }
+
+  function apakahPesanBerdekatan(prev, curr) {
+    if (!prev || !curr) return false;
+    if (prev.sender_id !== curr.sender_id) return false;
+    if (kunciTanggal(prev.created_at) !== kunciTanggal(curr.created_at)) return false;
+    const t1 = new Date(prev.created_at).getTime();
+    const t2 = new Date(curr.created_at).getTime();
+    if (Number.isNaN(t1) || Number.isNaN(t2)) return false;
+    return Math.abs(t2 - t1) <= 5 * 60 * 1000;
   }
 
   function hitungTotalUnread() {
@@ -55,83 +108,151 @@
     }
   }
 
+  function perbaruiChipFile(file) {
+    const chip = document.getElementById("chat-file-chip");
+    const lbl = document.getElementById("chat-file-label");
+    if (lbl) lbl.textContent = file ? file.name : "";
+    if (chip) {
+      chip.classList.toggle("hidden", !file);
+      chip.hidden = !file;
+    } else if (lbl) {
+      lbl.classList.toggle("hidden", !file);
+    }
+  }
+
+  function aturTinggiTextarea(el) {
+    if (!el) return;
+    el.style.height = "auto";
+    const maxPx = 128;
+    el.style.height = `${Math.min(el.scrollHeight, maxPx)}px`;
+  }
+
+  function perbaruiHeaderRuang(room) {
+    const judul = document.getElementById("chat-active-title");
+    const sub = document.getElementById("chat-active-sub");
+    const avatar = document.getElementById("chat-active-avatar");
+    const badgeOnline = document.getElementById("chat-active-status");
+    const jmlOnline = state.onlineIds.size;
+
+    if (judul) judul.textContent = room ? room.nama : "Pilih percakapan";
+    if (avatar) {
+      if (room) {
+        const isGroup = room.tipe === "group";
+        avatar.classList.toggle("is-group", isGroup);
+        avatar.innerHTML = `${isGroup ? '<span class="material-symbols-outlined text-[19px]" aria-hidden="true">tag</span>' : esc(inisialAvatar(room.nama, room.tipe))}${jmlOnline > 0 ? '<span class="adm-presence-dot" aria-label="Online"></span>' : ""}`;
+      } else {
+        avatar.classList.remove("is-group");
+        avatar.innerHTML = `<span class="material-symbols-outlined text-[19px]" aria-hidden="true">forum</span>`;
+      }
+    }
+    if (sub) {
+      if (room) {
+        const jenis = room.tipe === "group" ? "Grup pengurus" : "Obrolan pribadi";
+        sub.textContent = `${jenis} • ${jmlOnline > 0 ? `${jmlOnline} admin online` : "Belum ada admin lain online"}`;
+      } else {
+        sub.textContent = "Pilih ruang di sebelah kiri untuk mulai berdiskusi.";
+      }
+    }
+    if (badgeOnline) {
+      badgeOnline.hidden = !room;
+      badgeOnline.classList.toggle("is-online", jmlOnline > 0);
+      const teks = badgeOnline.querySelector("[data-status-text]");
+      if (teks) teks.textContent = jmlOnline > 0 ? `${jmlOnline} online` : "Siap";
+    }
+  }
+
   function renderRooms() {
     const host = document.getElementById("chat-room-list");
+    const countEl = document.getElementById("chat-online-count");
+    if (countEl) {
+      const n = state.onlineIds.size;
+      countEl.textContent = n > 0 ? `${n} online` : `${state.rooms.length} ruang`;
+    }
     if (!host) return;
     const q = state.searchQuery.trim().toLowerCase();
     const list = state.rooms.filter((r) => !q || `${r.nama} ${r.deskripsi || ""}`.toLowerCase().includes(q));
 
     if (!list.length) {
-      host.innerHTML = `<div class="adm-notif-empty">${state.migrasiAktif ? "Belum ada ruang obrolan." : "Aktifkan migrasi SQL Tahap 33 untuk mulai mengobrol."}</div>`;
+      const pesan = q
+        ? "Tidak ada ruang atau admin yang cocok dengan pencarian."
+        : (state.migrasiAktif ? "Belum ada ruang obrolan. Tekan tombol + untuk memulai." : "Aktifkan migrasi SQL Tahap 33 untuk mulai mengobrol.");
+      host.innerHTML = `<div class="adm-chat-empty-side"><span class="material-symbols-outlined" aria-hidden="true">${q ? "search_off" : "chat_bubble_outline"}</span><p>${esc(pesan)}</p></div>`;
       return;
     }
 
     host.innerHTML = list.map((r) => {
       const aktif = r.id === state.activeRoomId;
       const unread = state.unreadByRoom.get(r.id) || 0;
-      const inisial = r.tipe === "group" ? "#" : (r.nama || "A").charAt(0).toUpperCase();
-      return `
-        <button type="button" class="adm-chat-room-btn ${aktif ? "is-active" : ""}" data-room-id="${esc(r.id)}">
-          <span class="adm-chat-room-avatar">
-            ${esc(inisial)}
-            ${r.tipe === "direct" && r._peerOnline ? `<span class="adm-presence-dot" aria-label="Online"></span>` : ""}
-          </span>
-          <span class="min-w-0 flex-1">
-            <strong class="block text-sm font-semibold text-on-surface truncate">${esc(r.nama)}</strong>
-            <span class="block text-[11px] text-secondary truncate">${esc(r.deskripsi || (r.tipe === "group" ? "Grup pengurus" : "Pesan pribadi"))}</span>
-          </span>
-          ${unread > 0 ? `<span class="admin-nav-badge">${unread > 99 ? "99+" : unread}</span>` : ""}
-        </button>
-      `;
+      const isGroup = r.tipe === "group";
+      const avatarKonten = isGroup
+        ? `<span class="material-symbols-outlined text-[18px]" aria-hidden="true">tag</span>`
+        : esc(inisialAvatar(r.nama, r.tipe));
+      const waktu = formatJam(r.updated_at || r.created_at);
+      const subTeks = r.deskripsi || (isGroup ? "Grup koordinasi pengurus" : "Pesan pribadi");
+      return `<button type="button" role="listitem" class="adm-chat-room-btn ${aktif ? "is-active" : ""}" data-room-id="${esc(r.id)}" aria-current="${aktif ? "true" : "false"}"><span class="adm-chat-room-avatar ${isGroup ? "is-group" : ""}">${avatarKonten}${!isGroup && r._peerOnline ? '<span class="adm-presence-dot" aria-label="Online"></span>' : ""}</span><span class="adm-chat-room-meta"><span class="adm-chat-room-row"><strong class="adm-chat-room-name">${esc(r.nama)}</strong>${waktu ? `<time class="adm-chat-room-time">${esc(waktu)}</time>` : ""}</span><span class="adm-chat-room-row"><span class="adm-chat-room-desc">${esc(subTeks)}</span>${unread > 0 ? `<span class="adm-chat-unread">${unread > 99 ? "99+" : unread}</span>` : ""}</span></span></button>`;
     }).join("");
   }
 
   function renderMessages() {
     const host = document.getElementById("chat-messages-box");
-    const judul = document.getElementById("chat-active-title");
-    const sub = document.getElementById("chat-active-sub");
     const room = state.rooms.find((r) => r.id === state.activeRoomId);
-
-    if (judul) judul.textContent = room ? room.nama : "Pilih percakapan";
-    if (sub) {
-      const jmlOnline = state.onlineIds.size;
-      sub.textContent = room
-        ? `${room.tipe === "group" ? "Grup pengurus" : "Obrolan pribadi"} • ${jmlOnline} admin online`
-        : "Mulai komunikasi antar pengurus secara realtime";
-    }
+    perbaruiHeaderRuang(room);
     if (!host) return;
 
     if (!state.activeRoomId) {
-      host.innerHTML = `<div class="adm-notif-empty">Pilih ruang obrolan di sebelah kiri atau buat obrolan baru.</div>`;
+      host.innerHTML = `<div class="adm-chat-empty"><span class="adm-chat-empty__icon"><span class="material-symbols-outlined" aria-hidden="true">forum</span></span><h3>Mulai Koordinasi Pengurus</h3><p>Pilih salah satu ruang di sebelah kiri atau buat obrolan baru untuk berdiskusi secara realtime.</p></div>`;
       return;
     }
 
     if (!state.messages.length) {
-      host.innerHTML = `<div class="adm-notif-empty">Belum ada pesan di ruang ini. Sapa rekan pengurus sekarang!</div>`;
+      host.innerHTML = `<div class="adm-chat-empty"><span class="adm-chat-empty__icon"><span class="material-symbols-outlined" aria-hidden="true">waving_hand</span></span><h3>Ruang masih kosong</h3><p>Sapa rekan pengurus atau bagikan informasi singkat untuk memulai percakapan.</p></div>`;
       return;
     }
 
-    host.innerHTML = state.messages.map((m) => {
+    let lastDateKey = "";
+    const parts = [];
+    for (let i = 0; i < state.messages.length; i += 1) {
+      const m = state.messages[i];
+      const prev = i > 0 ? state.messages[i - 1] : null;
+      const next = i < state.messages.length - 1 ? state.messages[i + 1] : null;
+      const dateKey = kunciTanggal(m.created_at);
+      if (dateKey && dateKey !== lastDateKey) {
+        lastDateKey = dateKey;
+        parts.push(`<div class="adm-chat-date-sep" role="separator"><span>${esc(formatTanggalSeparator(m.created_at))}</span></div>`);
+      }
+
       const mine = m.sender_id === state.userId;
       const terhapus = Boolean(m.deleted_at);
+      const groupedTop = apakahPesanBerdekatan(prev, m);
+      const groupedBottom = apakahPesanBerdekatan(m, next);
+      const pengirim = namaAdmin(m.sender_id);
+      const isiBersih = terhapus ? "<em>Pesan telah dihapus</em>" : esc(bersihkanTeksPesan(m.pesan));
+      const hasTeks = terhapus || Boolean(bersihkanTeksPesan(m.pesan));
       const lampiran = m.lampiran_path && !terhapus
-        ? `<button type="button" class="mt-1.5 inline-flex items-center gap-1.5 text-xs underline cursor-pointer" style="color:inherit;background:transparent;border:0;padding:0;" data-unduh-lampiran="${esc(m.lampiran_path)}" data-nama-lampiran="${esc(m.lampiran_nama || "lampiran")}">
-             <span class="material-symbols-outlined text-[15px]" aria-hidden="true">attach_file</span>
-             <span>${esc(m.lampiran_nama || "Lihat lampiran")}</span>
-           </button>`
+        ? `<button type="button" class="adm-chat-attach-chip" data-unduh-lampiran="${esc(m.lampiran_path)}" data-nama-lampiran="${esc(m.lampiran_nama || "lampiran")}"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">attach_file</span><span class="truncate">${esc(m.lampiran_nama || "Lihat lampiran")}</span><span class="material-symbols-outlined text-[15px] opacity-75" aria-hidden="true">open_in_new</span></button>`
         : "";
-      return `
-        <div class="adm-chat-msg ${mine ? "is-mine" : ""}">
-          ${!mine ? `<span class="adm-chat-msg__sender">${esc(namaAdmin(m.sender_id))}</span>` : ""}
-          <div class="adm-chat-msg__bubble">
-            ${terhapus ? `<em>Pesan telah dihapus</em>` : esc(m.pesan || "")}
-            ${lampiran}
-          </div>
-          <span class="adm-chat-msg__time">${esc(formatJam(m.created_at))}${m.edited_at ? " (diedit)" : ""}</span>
-        </div>
-      `;
-    }).join("");
+      const jam = esc(formatJam(m.created_at));
+      const labelEdit = m.edited_at ? '<span class="adm-chat-msg__edited">diedit</span>' : "";
+      const centang = mine
+        ? `<span class="material-symbols-outlined adm-chat-msg__check" aria-hidden="true">done_all</span>`
+        : "";
+      const avatarKecil = !mine
+        ? (groupedTop ? '<span class="adm-chat-msg__avatar-spacer" aria-hidden="true"></span>' : `<span class="adm-chat-msg__avatar" aria-hidden="true">${esc(inisialAvatar(pengirim, "direct"))}</span>`)
+        : "";
+      const metaPengirim = !mine && !groupedTop
+        ? `<span class="adm-chat-msg__sender">${esc(pengirim)}</span>`
+        : "";
 
+      const classes = ["adm-chat-msg"];
+      if (mine) classes.push("is-mine");
+      if (groupedTop) classes.push("is-grouped-top");
+      if (groupedBottom) classes.push("is-grouped-bottom");
+      if (terhapus) classes.push("is-deleted");
+
+      parts.push(`<div class="${classes.join(" ")}">${avatarKecil}<div class="adm-chat-msg__col">${metaPengirim}<div class="adm-chat-msg__bubble">${hasTeks ? `<span class="adm-chat-msg__text">${isiBersih}</span>` : ""}${lampiran}<span class="adm-chat-msg__meta">${labelEdit}<time datetime="${esc(m.created_at || "")}">${jam}</time>${centang}</span></div></div></div>`);
+    }
+
+    host.innerHTML = parts.join("");
     host.scrollTop = host.scrollHeight;
   }
 
@@ -153,7 +274,11 @@
     state.activeRoomId = roomId;
     document.getElementById("adm-chat-shell")?.classList.add("show-thread");
     const box = document.getElementById("chat-messages-box");
-    if (box) box.innerHTML = `<div class="adm-notif-empty">Memuat pesan...</div>`;
+    const room = state.rooms.find((r) => r.id === roomId);
+    perbaruiHeaderRuang(room);
+    if (box) {
+      box.innerHTML = `<div class="adm-chat-empty"><span class="adm-chat-empty__icon is-loading"><span class="material-symbols-outlined" aria-hidden="true">sync</span></span><p>Memuat percakapan...</p></div>`;
+    }
 
     const { data, error } = await supabaseClient
       .from("admin_chat_messages")
@@ -163,7 +288,9 @@
       .limit(120);
 
     if (error) {
-      if (box) box.innerHTML = `<div class="adm-notif-empty">Gagal memuat pesan: ${esc(error.message)}</div>`;
+      if (box) {
+        box.innerHTML = `<div class="adm-chat-empty"><span class="adm-chat-empty__icon"><span class="material-symbols-outlined" aria-hidden="true">error</span></span><h3>Gagal memuat pesan</h3><p>${esc(error.message)}</p></div>`;
+      }
       return;
     }
     state.messages = Array.isArray(data) ? data : [];
@@ -197,7 +324,6 @@
       if (banner) banner.hidden = true;
       state.rooms = Array.isArray(rooms) ? rooms : [];
 
-      // Pastikan user otomatis bergabung ke ruang sistem umum_pengurus
       const umum = state.rooms.find((r) => r.kode_sistem === "umum_pengurus");
       if (umum) {
         await supabaseClient
@@ -253,7 +379,8 @@
         .on("presence", { event: "sync" }, () => {
           const ps = state.channelPresence.presenceState();
           state.onlineIds = new Set(Object.keys(ps || {}));
-          renderMessages();
+          renderRooms();
+          perbaruiHeaderRuang(state.rooms.find((r) => r.id === state.activeRoomId));
         })
         .subscribe(async (status) => {
           if (status === "SUBSCRIBED") {
@@ -270,7 +397,7 @@
     if (!state.activeRoomId || !state.migrasiAktif) return;
     const input = document.getElementById("chat-message-input");
     const fileInput = document.getElementById("chat-file-input");
-    const teks = (input?.value || "").trim();
+    const teks = bersihkanTeksPesan(input?.value || "");
     const file = fileInput?.files?.[0] || null;
     if (!teks && !file) return;
 
@@ -322,15 +449,28 @@
       return;
     }
 
-    if (input) input.value = "";
+    if (input) {
+      input.value = "";
+      aturTinggiTextarea(input);
+    }
     if (fileInput) fileInput.value = "";
-    const labelFile = document.getElementById("chat-file-label");
-    if (labelFile) labelFile.textContent = "";
+    perbaruiChipFile(null);
 
     if (data && !state.messages.some((m) => m.id === data.id)) {
       state.messages.push(data);
       renderMessages();
     }
+  }
+
+  function bukaTautanAman(url) {
+    const a = document.createElement("a");
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
   }
 
   function bukaModalRuangBaru() {
@@ -340,38 +480,39 @@
     }
     const overlay = document.createElement("div");
     overlay.className = "adm-modal-backdrop";
-    overlay.innerHTML = `
-      <div class="adm-search-dialog p-5 gap-4" style="max-width:28rem;">
-        <div class="flex items-center justify-between">
+    overlay.innerHTML = `<div class="adm-search-dialog p-5 gap-4" style="max-width:28rem;">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="adm-chat-modal-icon"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_comment</span></span>
           <h3 class="text-base font-bold text-on-surface m-0">Mulai Obrolan Baru</h3>
-          <button type="button" id="btn-tutup-modal-room" class="adm-btn-secondary" style="min-height:36px;padding:0 0.75rem;">Tutup</button>
         </div>
-        <form id="form-ruang-chat-baru" class="space-y-3">
-          <div>
-            <label class="block text-xs font-semibold text-on-surface mb-1">Jenis Obrolan</label>
-            <select name="tipe" id="chat-new-tipe" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-sm min-h-[44px]">
-              <option value="group">Grup Pengurus / Divisi</option>
-              <option value="direct">Pesan Pribadi (DM)</option>
-            </select>
-          </div>
-          <div id="wrap-chat-nama-grup">
-            <label class="block text-xs font-semibold text-on-surface mb-1">Nama Grup</label>
-            <input type="text" name="nama" maxlength="80" placeholder="Contoh: Divisi Kominfo" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-sm min-h-[44px]">
-          </div>
-          <div id="wrap-chat-target-dm" hidden>
-            <label class="block text-xs font-semibold text-on-surface mb-1">Pilih Rekan Admin</label>
-            <select name="target_user" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-sm min-h-[44px]">
-              ${state.admins.filter((a) => a.id !== state.userId).map((a) => `<option value="${esc(a.id)}">${esc(a.nama_tampilan || a.email)}</option>`).join("")}
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-on-surface mb-1">Deskripsi (Opsional)</label>
-            <input type="text" name="deskripsi" maxlength="200" placeholder="Topik koordinasi singkat" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-sm min-h-[44px]">
-          </div>
-          <button type="submit" class="adm-btn-primary w-full">Buat &amp; Mulai Obrolan</button>
-        </form>
+        <button type="button" id="btn-tutup-modal-room" class="adm-btn-secondary" style="min-height:38px;padding:0 0.85rem;">Tutup</button>
       </div>
-    `;
+      <form id="form-ruang-chat-baru" class="space-y-3">
+        <div>
+          <label for="chat-new-tipe" class="block text-xs font-semibold text-on-surface mb-1">Jenis Obrolan</label>
+          <select name="tipe" id="chat-new-tipe" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-sm min-h-[44px]">
+            <option value="group">Grup Pengurus / Divisi</option>
+            <option value="direct">Pesan Pribadi (DM)</option>
+          </select>
+        </div>
+        <div id="wrap-chat-nama-grup">
+          <label for="chat-new-nama" class="block text-xs font-semibold text-on-surface mb-1">Nama Grup</label>
+          <input id="chat-new-nama" type="text" name="nama" maxlength="80" placeholder="Contoh: Divisi Kominfo" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-sm min-h-[44px]">
+        </div>
+        <div id="wrap-chat-target-dm" hidden>
+          <label for="chat-new-target" class="block text-xs font-semibold text-on-surface mb-1">Pilih Rekan Admin</label>
+          <select id="chat-new-target" name="target_user" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-sm min-h-[44px]">
+            ${state.admins.filter((a) => a.id !== state.userId).map((a) => `<option value="${esc(a.id)}">${esc(a.nama_tampilan || a.email)}</option>`).join("")}
+          </select>
+        </div>
+        <div>
+          <label for="chat-new-desc" class="block text-xs font-semibold text-on-surface mb-1">Deskripsi (Opsional)</label>
+          <input id="chat-new-desc" type="text" name="deskripsi" maxlength="200" placeholder="Topik koordinasi singkat" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-sm min-h-[44px]">
+        </div>
+        <button type="submit" class="adm-btn-primary w-full">Buat &amp; Mulai Obrolan</button>
+      </form>
+    </div>`;
     document.body.appendChild(overlay);
     const tutup = () => overlay.remove();
     overlay.addEventListener("click", (ev) => { if (ev.target === overlay) tutup(); });
@@ -429,17 +570,24 @@
       document.getElementById("adm-chat-shell")?.classList.remove("show-thread");
     });
     document.getElementById("btn-chat-new-room")?.addEventListener("click", bukaModalRuangBaru);
+    document.getElementById("btn-chat-new-room-side")?.addEventListener("click", bukaModalRuangBaru);
     document.getElementById("form-chat-composer")?.addEventListener("submit", kirimPesan);
-    document.getElementById("chat-message-input")?.addEventListener("keydown", (e) => {
+    const inputMsg = document.getElementById("chat-message-input");
+    inputMsg?.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
         void kirimPesan();
       }
     });
+    inputMsg?.addEventListener("input", () => aturTinggiTextarea(inputMsg));
     document.getElementById("chat-file-input")?.addEventListener("change", (e) => {
-      const f = e.target.files?.[0];
-      const lbl = document.getElementById("chat-file-label");
-      if (lbl) lbl.textContent = f ? f.name : "";
+      const f = e.target.files?.[0] || null;
+      perbaruiChipFile(f);
+    });
+    document.getElementById("btn-chat-clear-file")?.addEventListener("click", () => {
+      const fileInput = document.getElementById("chat-file-input");
+      if (fileInput) fileInput.value = "";
+      perbaruiChipFile(null);
     });
     document.getElementById("chat-messages-box")?.addEventListener("click", async (e) => {
       const btn = e.target.closest("[data-unduh-lampiran]");
@@ -450,7 +598,7 @@
         if (typeof tampilkanToast === "function") tampilkanToast("Gagal membuka tautan lampiran.", "gagal");
         return;
       }
-      window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+      bukaTautanAman(data.signedUrl);
     });
     void muatDataChat();
   }
@@ -458,7 +606,12 @@
   global.HimpalubiChat = {
     inisialisasi,
     muatDataChat,
+    muatUlang: muatDataChat,
     bukaRuang,
     jumlahUnread: hitungTotalUnread,
+    bersihkanTeksPesan,
+    formatTanggalSeparator,
+    inisialAvatar,
+    apakahPesanBerdekatan,
   };
 })(typeof window !== "undefined" ? window : globalThis);
