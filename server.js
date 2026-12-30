@@ -13,13 +13,13 @@ const NOT_FOUND_PATH = path.join(__dirname, '404.html');
 // X-Frame-Options dan frame-ancestors sengaja tidak dipasang agar pratinjau iframe tetap berjalan.
 const CSP_HEADER = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.instagram.com https://www.gstatic.com https://apis.google.com",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.instagram.com https://www.gstatic.com https://apis.google.com https://translate.google.com https://translate.googleapis.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://translate.googleapis.com https://www.gstatic.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' https: data: blob:",
   "media-src 'self' https: blob:",
-  "connect-src 'self' https://jqdobmeghtqhljfeorfm.supabase.co wss://jqdobmeghtqhljfeorfm.supabase.co https://cdn.jsdelivr.net https://www.instagram.com https://sheets.googleapis.com https://www.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseinstallations.googleapis.com https://www.gstatic.com",
-  "frame-src 'self' https://www.google.com https://maps.google.com https://www.instagram.com https://www.youtube.com https://www.youtube-nocookie.com https://*.firebaseapp.com https://accounts.google.com",
+  "connect-src 'self' https://jqdobmeghtqhljfeorfm.supabase.co wss://jqdobmeghtqhljfeorfm.supabase.co https://cdn.jsdelivr.net https://www.instagram.com https://sheets.googleapis.com https://www.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseinstallations.googleapis.com https://www.gstatic.com https://translate.googleapis.com https://translate-pa.googleapis.com",
+  "frame-src 'self' https://www.google.com https://maps.google.com https://www.instagram.com https://www.youtube.com https://www.youtube-nocookie.com https://*.firebaseapp.com https://accounts.google.com https://translate.google.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

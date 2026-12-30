@@ -17,13 +17,30 @@ function perbaikiJalurRelatif(root) {
   });
 }
 
+function pastikanLangSwitcher() {
+  if (
+    window.HimpalubiLang ||
+    document.getElementById("himpalubi-lang-script") ||
+    document.querySelector('script[src*="lang-switcher.js"]')
+  ) {
+    return;
+  }
+  const BASE = document.body.dataset.base || "";
+  const s = document.createElement("script");
+  s.id = "himpalubi-lang-script";
+  s.src = BASE + "js/lang-switcher.js?v=2.0";
+  s.defer = true;
+  document.head.appendChild(s);
+}
+
 async function muatKomponen() {
+  pastikanLangSwitcher();
   const BASE = document.body.dataset.base || "";
   const headerSlot = document.getElementById("site-header-slot");
   const footerSlot = document.getElementById("site-footer-slot");
 
   const [headerRes, footerRes] = await Promise.all([
-    headerSlot ? fetch(BASE + "partials/header.html?v=6.5").catch((e) => { console.error("Gagal memuat header", e); return null; }) : Promise.resolve(null),
+    headerSlot ? fetch(BASE + "partials/header.html?v=6.6").catch((e) => { console.error("Gagal memuat header", e); return null; }) : Promise.resolve(null),
     footerSlot ? fetch(BASE + "partials/footer.html?v=6.3").catch((e) => { console.error("Gagal memuat footer", e); return null; }) : Promise.resolve(null),
   ]);
 
@@ -40,6 +57,9 @@ async function muatKomponen() {
       if (typeof muatTickerBerjalan === "function") muatTickerBerjalan();
       if (typeof sinkronTautanOprec === "function") sinkronTautanOprec();
       if (typeof sinkronMenuPendaftaran === "function") sinkronMenuPendaftaran();
+      if (window.HimpalubiLang && typeof window.HimpalubiLang.terapkan === "function") {
+        window.HimpalubiLang.terapkan(window.HimpalubiLang.ambilBahasaTersimpan());
+      }
     } catch (e) {
       console.error("Gagal memproses header", e);
     }
@@ -53,6 +73,9 @@ async function muatKomponen() {
       if (elTahun) elTahun.textContent = new Date().getFullYear();
       if (typeof muatPengaturanFooter === "function") muatPengaturanFooter();
       if (typeof muatJaringanKampus === "function") muatJaringanKampus();
+      if (window.HimpalubiLang && typeof window.HimpalubiLang.terapkan === "function") {
+        window.HimpalubiLang.terapkan(window.HimpalubiLang.ambilBahasaTersimpan());
+      }
     } catch (e) {
       console.error("Gagal memproses footer", e);
     }

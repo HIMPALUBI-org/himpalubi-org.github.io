@@ -60,6 +60,24 @@
 
       <!-- Action Buttons & Mobile Hamburger -->
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Alih Bahasa ID / EN (Bendera) -->
+        <div class="lang-switch" role="group" aria-label="Pilihan bahasa">
+          <button type="button" class="lang-switch__btn is-active" data-lang-choice="id" aria-label="Bahasa Indonesia" aria-pressed="true" title="Bahasa Indonesia">
+            <svg class="lang-switch__flag" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="8" fill="#C8102E"/>
+              <rect y="8" width="24" height="8" fill="#FFFFFF"/>
+            </svg>
+          </button>
+          <button type="button" class="lang-switch__btn" data-lang-choice="en" aria-label="English" aria-pressed="false" title="English">
+            <svg class="lang-switch__flag" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="16" fill="#012169"/>
+              <path d="M0,0 L24,16 M24,0 L0,16" stroke="#FFFFFF" stroke-width="3.2"/>
+              <path d="M0,0 L24,16 M24,0 L0,16" stroke="#C8102E" stroke-width="1.6"/>
+              <path d="M12,0 V16 M0,8 H24" stroke="#FFFFFF" stroke-width="5"/>
+              <path d="M12,0 V16 M0,8 H24" stroke="#C8102E" stroke-width="2.8"/>
+            </svg>
+          </button>
+        </div>
         <button class="nav-capsule__icon-btn" id="tombol-search" aria-label="Buka pencarian" type="button">
           <span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span>
         </button>
@@ -190,6 +208,25 @@
     </nav>
 
     <div class="nav-capsule__mobile-actions">
+      <div class="lang-switch lang-switch--mobile" role="group" aria-label="Pilihan bahasa">
+        <button type="button" class="lang-switch__btn is-active" data-lang-choice="id" aria-label="Bahasa Indonesia" aria-pressed="true">
+          <svg class="lang-switch__flag" viewBox="0 0 24 16" aria-hidden="true">
+            <rect width="24" height="8" fill="#C8102E"/>
+            <rect y="8" width="24" height="8" fill="#FFFFFF"/>
+          </svg>
+          <span>Indonesia</span>
+        </button>
+        <button type="button" class="lang-switch__btn" data-lang-choice="en" aria-label="English" aria-pressed="false">
+          <svg class="lang-switch__flag" viewBox="0 0 24 16" aria-hidden="true">
+            <rect width="24" height="16" fill="#012169"/>
+            <path d="M0,0 L24,16 M24,0 L0,16" stroke="#FFFFFF" stroke-width="3.2"/>
+            <path d="M0,0 L24,16 M24,0 L0,16" stroke="#C8102E" stroke-width="1.6"/>
+            <path d="M12,0 V16 M0,8 H24" stroke="#FFFFFF" stroke-width="5"/>
+            <path d="M12,0 V16 M0,8 H24" stroke="#C8102E" stroke-width="2.8"/>
+          </svg>
+          <span>English</span>
+        </button>
+      </div>
       <a href="admin/login.html" class="nav-capsule__mobile-btn-outline">Masuk Admin</a>
       <a href="pendaftaran.html" class="nav-capsule__mobile-btn-solid">Daftar Anggota</a>
     </div>

@@ -407,7 +407,7 @@ test("Admin 2.2: presence real-time ketat (tidak ada titik hijau jika offline) &
   assert.match(html, /id="chat-admin-presence-strip"/);
   assert.match(adminJs, /id="badge-admin-online-tabel"/);
   assert.match(adminJs, /himpalubi:presence-change/);
-  assert.match(html, /css\/admin\.css\?v=4\.5/);
+  assert.match(html, /css\/admin\.css\?v=4\.(?:[5-9]|\d{2,})/);
   assert.match(html, /admin-chat\.js\?v=1\.3/);
   assert.match(html, /admin\.js\?v=10\.3/);
 
@@ -483,3 +483,85 @@ test("Admin 2.3: dropdown 5 peran RBAC di form undangan & tabel akun admin + SEO
   assert.match(robots, /Disallow:\s*\/admin\//);
 });
 
+test("Alih bahasa bendera ID/EN tersedia di header, komponen, dan beranda", async () => {
+  const vm = await import("node:vm");
+  const langJs = read("js/lang-switcher.js");
+  const header = read("partials/header.html");
+  const components = read("js/components.js");
+  const indexHtml = read("index.html");
+  const styleCss = read("css/style.css");
+
+  execFileSync(process.execPath, ["--check", "js/lang-switcher.js"], { cwd: ROOT });
+  execFileSync(process.execPath, ["--check", "js/components.js"], { cwd: ROOT });
+
+  assert.match(header, /data-lang-choice="id"/);
+  assert.match(header, /data-lang-choice="en"/);
+  assert.match(header, /lang-switch--mobile/);
+  assert.match(header, /<svg class="lang-switch__flag"/);
+  assert.match(components, /HimpalubiLang/);
+  assert.match(components, /partials\/header\.html\?v=6\.6/);
+  assert.match(indexHtml, /js\/lang-switcher\.js\?v=2\.0/);
+  assert.match(components, /pastikanLangSwitcher/);
+  assert.match(langJs, /translate\.google\.com\/translate_a\/element\.js/);
+  assert.match(read("server.js"), /https:\/\/translate\.google\.com/);
+  assert.match(styleCss, /\.goog-te-banner-frame/);
+  assert.match(styleCss, /\.lang-switch__btn\.is-active/);
+
+  const sb = { window: {}, globalThis: {} };
+  sb.window = sb;
+  sb.globalThis = sb;
+  vm.runInNewContext(langJs, sb);
+  assert.equal(sb.HimpalubiLang.KAMUS_ID_EN["Beranda"], "Home");
+  assert.equal(sb.HimpalubiLang.KAMUS_ID_EN["Tentang Kami"], "About Us");
+  assert.equal(sb.HimpalubiLang.KAMUS_ID_EN["Bergerak Bersama, Peduli untuk Semua"], "Moving Together, Caring for All");
+  assert.equal(sb.HimpalubiLang.KAMUS_ID_EN["Daftar Anggota Baru"], "Register as New Member");
+  assert.equal(sb.HimpalubiLang.KAMUS_ID_EN["Warta dan Berita HIMPALUBI"], "HIMPALUBI News & Stories");
+  assert.equal(sb.HimpalubiLang.KAMUS_ID_EN["Agenda dan Kegiatan Mahasiswa"], "Student Events & Agenda");
+  assert.equal(sb.HimpalubiLang.KAMUS_ID_EN["Tentang HIMPALUBI UNIPAR"], "About HIMPALUBI UNIPAR");
+  assert.equal(sb.HimpalubiLang.ambilBahasaTersimpan(), "id");
+});
+
+test("RBAC Mode Sederhana: 5 grup menu sidebar, rekomendasi peran, dan sinkronisasi penuh ke 20 modul", async () => {
+  const vm = await import("node:vm");
+  const rbacJs = read("js/admin-rbac.js");
+  const dashHtml = read("admin/dashboard.html");
+  const adminCss = read("css/admin.css");
+
+  execFileSync(process.execPath, ["--check", "js/admin-rbac.js"], { cwd: ROOT });
+
+  assert.match(dashHtml, /admin-rbac\.js\?v=1\.1/);
+  assert.match(dashHtml, /css\/admin\.css\?v=4\.6/);
+  assert.match(rbacJs, /Mode Lanjutan \(Atur Detail Per Modul\)/);
+  assert.match(rbacJs, /btn-terapkan-rekom-rbac/);
+  assert.match(adminCss, /\.adm-rbac-simple-card/);
+  assert.match(adminCss, /\.adm-rbac-seg__btn/);
+
+  const sb = { window: {}, globalThis: {} };
+  sb.window = sb;
+  sb.globalThis = sb;
+  vm.runInNewContext(rbacJs, sb);
+  const api = sb.HimpalubiRbac;
+
+  assert.equal(api.GRUP_RBAC_SEDERHANA.length, 5);
+  const covered = new Set(api.GRUP_RBAC_SEDERHANA.flatMap((g) => g.modul));
+  assert.equal(covered.size, api.MODUL_MATRIKS.length, "Seluruh 20 modul harus tercakup dalam 5 grup sederhana");
+  for (const m of api.MODUL_MATRIKS) {
+    assert.equal(covered.has(m.kode), true, `Modul ${m.kode} belum masuk grup sederhana`);
+  }
+
+  for (const kode of ["admin_utama", "admin_organisasi", "admin_konten", "admin_komunikasi", "admin_khusus"]) {
+    assert.ok(api.REKOMENDASI_PERAN[kode], `Rekomendasi ${kode} wajib tersedia`);
+  }
+
+  assert.equal(api.statusGrupDariIzin("konten", new Map()), "none");
+  assert.equal(api.statusGrupDariIzin("komunikasi", new Map([["chat", new Set(["view"])], ["pengumuman", new Set(["view"])]])), "view");
+  assert.equal(api.statusGrupDariIzin("komunikasi", new Map([
+    ["chat", new Set(api.AKSI_LIST)],
+    ["pengumuman", new Set(api.AKSI_LIST)],
+  ])), "full");
+  assert.equal(api.statusGrupDariIzin("komunikasi", new Map([["chat", new Set(["view", "create"])]])), "custom");
+
+  const rows = api.bangunIzinDariGrup({ komunikasi: "full", pendaftaran: "view", konten: "none", organisasi: "none", sistem: "none" }, "r1");
+  assert.equal(rows.length, 2 * api.AKSI_LIST.length + 4 * 1);
+  assert.equal(rows.every((r) => r.role_id === "r1"), true);
+});
