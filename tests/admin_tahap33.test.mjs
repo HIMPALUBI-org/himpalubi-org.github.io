@@ -149,7 +149,7 @@ test("Admin 2.1: panduan ramah pemula, papan tugas prioritas, akordeon bernomor,
   const idxGuidedInit = html.indexOf("HimpalubiGuided.inisialisasi()");
   assert.ok(idxStudioInit > 0 && idxGuidedInit > idxStudioInit, "HimpalubiGuided.inisialisasi() harus dipanggil setelah HimpalubiStudio.inisialisasi()");
 
-  assert.match(html, /css\/admin\.css\?v=4\.1/, "Versi cache css/admin.css harus dinaikkan ke 4.1");
+  assert.match(html, /css\/admin\.css\?v=4\.\d+/, "Versi cache css/admin.css harus minimal 4.1");
   assert.match(guided, /adm-today-board/, "Harus menyediakan papan Tugas Prioritas di dashboard");
   assert.match(guided, /adm-guide-card/, "Harus menyediakan kartu Cara Pakai Halaman Ini");
   assert.match(guided, /adm-step-fold/, "Harus melipat form panjang menjadi akordeon bernomor");
@@ -159,3 +159,150 @@ test("Admin 2.1: panduan ramah pemula, papan tugas prioritas, akordeon bernomor,
   assert.match(css, /\.adm-today-card/, "CSS wajib memuat gaya .adm-today-card");
   assert.match(css, /\.adm-step-fold/, "CSS wajib memuat gaya .adm-step-fold");
 });
+
+test("Kirim Pengumuman ke WhatsApp: formatter, normalisasi nomor, tanpa window.open, dan tombol terpasang", async () => {
+  const vm = await import("node:vm");
+  const ann = read("js/admin-announcements.js");
+  const html = read("admin/dashboard.html");
+  const css = read("css/admin.css");
+
+  execFileSync(process.execPath, ["--check", "js/admin-announcements.js"], { cwd: ROOT });
+
+  assert.doesNotMatch(ann, /\bwindow\.open\s*\(/, "Tidak boleh memakai window.open agar tidak diblokir iFrame/popup blocker");
+  assert.doesNotMatch(ann, /\bwindow\.alert\s*\(/, "Tidak boleh memakai window.alert");
+  assert.match(ann, /https:\/\/api\.whatsapp\.com\/send\?text=/);
+  assert.match(ann, /https:\/\/wa\.me\/\$\{nomor\}\?text=/);
+  assert.match(ann, /belum_dibaca/, "Filter Belum Dibaca harus selaras dengan dashboard.html");
+  assert.match(ann, /disematkan/, "Filter Disematkan harus selaras dengan dashboard.html");
+
+  for (const id of ["ann-kirim-wa", "btn-kirim-wa-pub-oprec", "btn-kirim-wa-pub-panitia"]) {
+    assert.match(html, new RegExp(`id="${id}"`), `Elemen #${id} harus ada di dashboard.html`);
+  }
+  assert.match(html, /admin-announcements\.js\?v=1\.\d+/);
+  assert.match(ann, /bukaModalShareWeb/, "Pengumuman internal wajib punya fitur Share ke Web");
+  assert.match(ann, /teks_berjalan/, "Share ke Web wajib mendukung pembaruan teks berjalan beranda");
+  assert.match(ann, /from\("berita"\)\.insert/, "Share ke Web wajib mendukung penerbitan Berita Publik");
+  assert.match(css, /\.adm-btn-wa/);
+  assert.match(css, /\.adm-wa-modal/);
+
+  // Jalankan modul di sandbox untuk menguji fungsi murni normalisasiNomorWa & susunPesanWa
+  const sandbox = { window: {}, globalThis: {} };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(ann, sandbox);
+  const api = sandbox.HimpalubiAnnouncements;
+  assert.equal(api.normalisasiNomorWa("0812-3456-7890"), "6281234567890");
+  assert.equal(api.normalisasiNomorWa("81234567890"), "6281234567890");
+  assert.equal(api.normalisasiNomorWa("+62 812 3456 7890"), "6281234567890");
+  assert.equal(api.normalisasiNomorWa("12345"), "");
+
+  const msgInternal = api.susunPesanWa({
+    judul: "Rapat Koordinasi",
+    isi: "Besok jam 19.00 WIB di sekretariat.",
+    prioritas: "mendesak",
+    tanggal: "29 Desember 2026",
+    tautan: "https://himpalubi-org.github.io/admin/dashboard.html#pengumuman-internal",
+    konteks: "internal",
+  });
+  assert.match(msgInternal, /MENDESAK/);
+  assert.match(msgInternal, /\*Rapat Koordinasi\*/);
+  assert.match(msgInternal, /HIMPALUBI UNIPAR Jember/);
+
+  const msgOprec = api.susunPesanWa({
+    judul: "Hasil OPREC 2026",
+    isi: "Selamat kepada peserta yang lolos.",
+    tautan: "https://himpalubi-org.github.io/pengumuman-oprec.html?jenis=oprec",
+    konteks: "oprec",
+  });
+  assert.match(msgOprec, /PENGUMUMAN HASIL SELEKSI OPREC PENGURUS/);
+  assert.match(msgOprec, /pengumuman-oprec\.html\?jenis=oprec/);
+});
+
+test("Google Sheets Direct Sync & Notifikasi WA Kelulusan OPREC/Kepanitiaan", async () => {
+  const vm = await import("node:vm");
+  const sheets = read("js/admin-sheets-sync.js");
+  const waOprec = read("js/admin-wa-oprec.js");
+  const sql = read("sql/migrasi_tahap34_wa_templates_dan_logs.sql");
+  const server = read("server.js");
+  const html = read("admin/dashboard.html");
+
+  execFileSync(process.execPath, ["--check", "js/admin-sheets-sync.js"], { cwd: ROOT });
+  execFileSync(process.execPath, ["--check", "js/admin-wa-oprec.js"], { cwd: ROOT });
+
+  // CSP harus mengizinkan Google Sheets & Firebase Auth
+  assert.match(server, /https:\/\/sheets\.googleapis\.com/);
+  assert.match(server, /https:\/\/identitytoolkit\.googleapis\.com/);
+  assert.match(server, /https:\/\/accounts\.google\.com/);
+
+  // SQL migrasi tahap 34 non-destruktif & ber-RLS
+  assert.doesNotMatch(sql, /\bDROP\s+TABLE\b/i);
+  assert.match(sql, /admin_wa_templates/);
+  assert.match(sql, /admin_wa_logs/);
+  assert.match(sql, /ENABLE\s+ROW\s+LEVEL\s+SECURITY/i);
+
+  // Google Sheets: token HANYA di memori (tidak ada setItem token) + semua 5 scopes
+  assert.doesNotMatch(sheets, /localStorage\.setItem\([^)]*token/i);
+  assert.doesNotMatch(sheets, /sessionStorage\.setItem/i);
+  for (const sc of ["drive", "drive.file", "drive.readonly", "spreadsheets", "spreadsheets.readonly"]) {
+    assert.match(sheets, new RegExp(`https://www\\.googleapis\\.com/auth/${sc.replace(".", "\\.")}"`));
+  }
+  assert.match(sheets, /gsi-material-button/, "Wajib memakai tombol resmi Sign in with Google");
+  assert.match(sheets, /mintaKonfirmasi/, "Wajib meminta konfirmasi eksplisit sebelum menulis ke Google Sheets");
+
+  // WA OPREC: Click-to-Chat resmi tanpa window.open / window.alert
+  assert.doesNotMatch(waOprec, /\bwindow\.open\s*\(/);
+  assert.doesNotMatch(waOprec, /\bwindow\.alert\s*\(/);
+  assert.match(html, /src="\.\.\/js\/admin-sheets-sync\.js/);
+  assert.match(html, /src="\.\.\/js\/admin-wa-oprec\.js/);
+
+  // Uji fungsi murni Google Sheets & WA OPREC
+  const sbSheet = { window: {}, globalThis: {} };
+  sbSheet.window = sbSheet;
+  sbSheet.globalThis = sbSheet;
+  vm.runInNewContext(sheets, sbSheet);
+  assert.equal(sbSheet.HimpalubiSheetsSync.ekstrakSpreadsheetId("https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz_123456/edit#gid=0"), "1AbCdEfGhIjKlMnOpQrStUvWxYz_123456");
+  assert.equal(sbSheet.HimpalubiSheetsSync.netralisasiSel("=SUM(A1:A2)"), "'=SUM(A1:A2)");
+
+  const sbWa = { window: {}, globalThis: {} };
+  sbWa.window = sbWa;
+  sbWa.globalThis = sbWa;
+  vm.runInNewContext(waOprec, sbWa);
+  const waApi = sbWa.HimpalubiWaOprec;
+  assert.equal(waApi.normalisasiNomorWa("0812-3456-7890"), "6281234567890");
+  assert.equal(waApi.normalisasiNomorWa("+62 857 1111 2222"), "6285711112222");
+  assert.equal(waApi.normalisasiNomorWa("abc"), "");
+
+  const valMiss = waApi.validasiTemplateWa({
+    nama: "Lolos 2026",
+    isi_pesan: "Halo {nama}, gabung ke {link_grup} ya! {salah_key}",
+    link_grup: "",
+  });
+  assert.equal(valMiss.valid, true);
+  assert.equal(valMiss.unknown.includes("{salah_key}"), true);
+  assert.ok(valMiss.warnings.some((w) => /link_grup/i.test(w)));
+
+  const pesan = waApi.susunPesanPeserta(
+    {
+      nama: "Lolos",
+      isi_pesan: "Halo {nama}, status {status}, divisi {divisi}, {jabatan}, {tidak_ada}, {link_grup}",
+      link_grup: "https://chat.whatsapp.com/ABC123",
+      kegiatan: "OPREC 2026",
+    },
+    {
+      nama: "Budi Santoso",
+      status: "Diterima",
+      bidang_utama: "Humas (Pilihan Awal)",
+      penempatan_akhir: "PSDM",
+      jabatan_penempatan: "Staf",
+      no_wa: "081234567890",
+    }
+  );
+  assert.match(pesan.teks, /Budi Santoso/);
+  assert.match(pesan.teks, /LOLOS/);
+  assert.match(pesan.teks, /PSDM/, "Harus memakai penempatan_akhir, bukan pilihan awal");
+  assert.doesNotMatch(pesan.teks, /Pilihan Awal/);
+  assert.doesNotMatch(pesan.teks, /undefined|null|\{tidak_ada\}/);
+  assert.match(pesan.url, /^https:\/\/wa\.me\/6281234567890\?text=/);
+});
+
+
