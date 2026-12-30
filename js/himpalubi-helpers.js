@@ -1019,6 +1019,8 @@
 
   const PETA_GRUP_SIDEBAR_ADMIN = {
     "ringkasan": null,
+    "chat-admin": "komunikasi",
+    "pengumuman-internal": "komunikasi",
     "kelola-anggota": "organisasi",
     "kelola-struktur": "organisasi",
     "kelola-mitra": "organisasi",
@@ -1031,8 +1033,11 @@
     "kelola-lomba": "konten",
     "kelola-faq": "konten",
     "kelola-testimoni": "konten",
+    "handbook-admin": "panduan",
     "kelola-pengaturan": "sistem",
     "kelola-admin": "sistem",
+    "audit-log": "sistem",
+    "diagnostik-sistem": "sistem",
   };
 
   function grupSidebarUntukBagian(idBagian) {

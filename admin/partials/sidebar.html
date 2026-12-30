@@ -1,4 +1,4 @@
-<!-- Admin Sidebar (Modular Partial) -->
+<!-- Admin Sidebar (Modular Partial — Redesain Tahap 3–9) -->
 <aside
   id="admin-sidebar"
   class="admin-sidebar"
@@ -28,7 +28,7 @@
     </button>
   </div>
 
-  <!-- 2. Navigasi Akordion Terstruktur (5 Kelompok Logis) -->
+  <!-- 2. Navigasi Akordion Terstruktur (7 Kelompok Logis, Berbasis Izin RBAC) -->
   <nav aria-label="Navigasi admin" class="admin-sidebar__nav custom-scrollbar">
 
     <!-- A. Dashboard -->
@@ -39,37 +39,36 @@
       </a>
     </div>
 
-    <!-- B. Organisasi -->
-    <div class="admin-nav-accordion" data-nav-group="organisasi">
+    <!-- B. Komunikasi Internal (Baru: Chat & Pengumuman) -->
+    <div class="admin-nav-accordion" data-nav-group="komunikasi" data-rbac-modul="chat">
       <button
         type="button"
         class="admin-nav-accordion__trigger"
         aria-expanded="false"
-        aria-controls="nav-sub-organisasi"
-        data-nav-toggle="organisasi">
+        aria-controls="nav-sub-komunikasi"
+        data-nav-toggle="komunikasi">
         <span class="admin-nav-accordion__title">
-          <span class="material-symbols-outlined nav-group-icon" aria-hidden="true">corporate_fare</span>
-          <span>Organisasi</span>
+          <span class="material-symbols-outlined nav-group-icon" aria-hidden="true">chat</span>
+          <span>Komunikasi</span>
         </span>
-        <span class="material-symbols-outlined admin-nav-accordion__caret" aria-hidden="true">expand_more</span>
+        <span class="admin-nav-accordion__meta">
+          <span id="badge-grup-komunikasi" hidden class="admin-nav-badge" aria-label="pesan atau pengumuman baru"></span>
+          <span class="material-symbols-outlined admin-nav-accordion__caret" aria-hidden="true">expand_more</span>
+        </span>
       </button>
-      <ul id="nav-sub-organisasi" class="admin-nav-accordion__list" hidden>
+      <ul id="nav-sub-komunikasi" class="admin-nav-accordion__list" hidden>
         <li>
-          <a href="#kelola-anggota" data-section="kelola-anggota" class="admin-nav-link admin-nav-link--sub">
-            <span class="material-symbols-outlined nav-icon" aria-hidden="true">groups</span>
-            <span>Data Anggota</span>
+          <a href="#chat-admin" data-section="chat-admin" data-rbac-modul="chat" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">forum</span>
+            <span class="flex-1">Chat Admin</span>
+            <span id="badge-chat" hidden class="admin-nav-badge" aria-label="pesan belum dibaca"></span>
           </a>
         </li>
         <li>
-          <a href="#kelola-struktur" data-section="kelola-struktur" class="admin-nav-link admin-nav-link--sub">
-            <span class="material-symbols-outlined nav-icon" aria-hidden="true">account_tree</span>
-            <span>Struktur Pengurus</span>
-          </a>
-        </li>
-        <li>
-          <a href="#kelola-mitra" data-section="kelola-mitra" class="admin-nav-link admin-nav-link--sub">
-            <span class="material-symbols-outlined nav-icon" aria-hidden="true">hub</span>
-            <span>Direktori &amp; Lokasi</span>
+          <a href="#pengumuman-internal" data-section="pengumuman-internal" data-rbac-modul="pengumuman" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">campaign</span>
+            <span class="flex-1">Pengumuman Internal</span>
+            <span id="badge-pengumuman" hidden class="admin-nav-badge" aria-label="pengumuman belum dibaca"></span>
           </a>
         </li>
       </ul>
@@ -94,29 +93,29 @@
       </button>
       <ul id="nav-sub-pendaftaran" class="admin-nav-accordion__list" hidden>
         <li>
-          <a href="#kelola-pendaftaran" data-section="kelola-pendaftaran" class="admin-nav-link admin-nav-link--sub">
+          <a href="#kelola-pendaftaran" data-section="kelola-pendaftaran" data-rbac-modul="pendaftaran" class="admin-nav-link admin-nav-link--sub">
             <span class="material-symbols-outlined nav-icon" aria-hidden="true">group_add</span>
             <span class="flex-1">Manajemen Anggota Baru</span>
             <span id="badge-pendaftar" hidden class="admin-nav-badge" aria-label="pendaftar anggota baru menunggu"></span>
           </a>
         </li>
         <li>
-          <a href="#kelola-oprec" data-section="kelola-oprec" class="admin-nav-link admin-nav-link--sub">
+          <a href="#kelola-oprec" data-section="kelola-oprec" data-rbac-modul="oprec" class="admin-nav-link admin-nav-link--sub">
             <span class="material-symbols-outlined nav-icon" aria-hidden="true">badge</span>
             <span class="flex-1">Manajemen OPREC Pengurus</span>
             <span id="badge-oprec" hidden class="admin-nav-badge" aria-label="pendaftar oprec menunggu"></span>
           </a>
         </li>
         <li>
-          <a href="#kelola-kepanitiaan" data-section="kelola-kepanitiaan" class="admin-nav-link admin-nav-link--sub">
+          <a href="#kelola-kepanitiaan" data-section="kelola-kepanitiaan" data-rbac-modul="kepanitiaan" class="admin-nav-link admin-nav-link--sub">
             <span class="material-symbols-outlined nav-icon" aria-hidden="true">event_available</span>
             <span class="flex-1">Manajemen Kepanitiaan</span>
             <span id="badge-kepanitiaan" hidden class="admin-nav-badge" aria-label="pendaftar kepanitiaan menunggu"></span>
           </a>
         </li>
         <li>
-          <a href="#kelola-aspirasi" data-section="kelola-aspirasi" class="admin-nav-link admin-nav-link--sub">
-            <span class="material-symbols-outlined nav-icon" aria-hidden="true">forum</span>
+          <a href="#kelola-aspirasi" data-section="kelola-aspirasi" data-rbac-modul="aspirasi" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">inbox</span>
             <span class="flex-1">Aspirasi Masuk</span>
             <span id="badge-aspirasi" hidden class="admin-nav-badge" aria-label="pesan belum dibaca"></span>
           </a>
@@ -140,43 +139,43 @@
       </button>
       <ul id="nav-sub-konten" class="admin-nav-accordion__list" hidden>
         <li>
-          <a href="#kelola-konten" data-section="kelola-konten" data-open-tab="tab-berita" class="admin-nav-link admin-nav-link--sub">
+          <a href="#kelola-konten" data-section="kelola-konten" data-open-tab="tab-berita" data-rbac-modul="berita" class="admin-nav-link admin-nav-link--sub">
             <span class="material-symbols-outlined nav-icon" aria-hidden="true">newspaper</span>
             <span>Berita &amp; Artikel</span>
           </a>
         </li>
         <li>
-          <a href="#kelola-konten" data-section="kelola-konten" data-open-tab="tab-kegiatan" class="admin-nav-link admin-nav-link--sub">
+          <a href="#kelola-konten" data-section="kelola-konten" data-open-tab="tab-kegiatan" data-rbac-modul="kegiatan" class="admin-nav-link admin-nav-link--sub">
             <span class="material-symbols-outlined nav-icon" aria-hidden="true">event</span>
             <span>Kegiatan</span>
           </a>
         </li>
         <li>
-          <a href="#kelola-konten" data-section="kelola-konten" data-open-tab="tab-program" class="admin-nav-link admin-nav-link--sub">
+          <a href="#kelola-konten" data-section="kelola-konten" data-open-tab="tab-program" data-rbac-modul="program" class="admin-nav-link admin-nav-link--sub">
             <span class="material-symbols-outlined nav-icon" aria-hidden="true">checklist</span>
             <span>Program Kerja</span>
           </a>
         </li>
         <li>
-          <a href="#kelola-galeri" data-section="kelola-galeri" class="admin-nav-link admin-nav-link--sub">
+          <a href="#kelola-galeri" data-section="kelola-galeri" data-rbac-modul="galeri" class="admin-nav-link admin-nav-link--sub">
             <span class="material-symbols-outlined nav-icon" aria-hidden="true">photo_library</span>
             <span>Galeri Dokumentasi</span>
           </a>
         </li>
         <li>
-          <a href="#kelola-lomba" data-section="kelola-lomba" class="admin-nav-link admin-nav-link--sub">
+          <a href="#kelola-lomba" data-section="kelola-lomba" data-rbac-modul="lomba" class="admin-nav-link admin-nav-link--sub">
             <span class="material-symbols-outlined nav-icon" aria-hidden="true">emoji_events</span>
             <span>Info Lomba</span>
           </a>
         </li>
         <li>
-          <a href="#kelola-faq" data-section="kelola-faq" class="admin-nav-link admin-nav-link--sub">
+          <a href="#kelola-faq" data-section="kelola-faq" data-rbac-modul="faq" class="admin-nav-link admin-nav-link--sub">
             <span class="material-symbols-outlined nav-icon" aria-hidden="true">quiz</span>
             <span>Tanya Jawab (FAQ)</span>
           </a>
         </li>
         <li>
-          <a href="#kelola-testimoni" data-section="kelola-testimoni" class="admin-nav-link admin-nav-link--sub">
+          <a href="#kelola-testimoni" data-section="kelola-testimoni" data-rbac-modul="testimoni" class="admin-nav-link admin-nav-link--sub">
             <span class="material-symbols-outlined nav-icon" aria-hidden="true">format_quote</span>
             <span>Testimoni</span>
           </a>
@@ -184,7 +183,73 @@
       </ul>
     </div>
 
-    <!-- E. Sistem & Pengaturan -->
+    <!-- E. Organisasi -->
+    <div class="admin-nav-accordion" data-nav-group="organisasi">
+      <button
+        type="button"
+        class="admin-nav-accordion__trigger"
+        aria-expanded="false"
+        aria-controls="nav-sub-organisasi"
+        data-nav-toggle="organisasi">
+        <span class="admin-nav-accordion__title">
+          <span class="material-symbols-outlined nav-group-icon" aria-hidden="true">corporate_fare</span>
+          <span>Organisasi</span>
+        </span>
+        <span class="material-symbols-outlined admin-nav-accordion__caret" aria-hidden="true">expand_more</span>
+      </button>
+      <ul id="nav-sub-organisasi" class="admin-nav-accordion__list" hidden>
+        <li>
+          <a href="#kelola-anggota" data-section="kelola-anggota" data-rbac-modul="anggota" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">groups</span>
+            <span>Data Anggota</span>
+          </a>
+        </li>
+        <li>
+          <a href="#kelola-struktur" data-section="kelola-struktur" data-rbac-modul="struktur" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">account_tree</span>
+            <span>Struktur Pengurus</span>
+          </a>
+        </li>
+        <li>
+          <a href="#kelola-mitra" data-section="kelola-mitra" data-rbac-modul="mitra" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">hub</span>
+            <span>Direktori &amp; Lokasi</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <!-- F. Panduan Admin (Baru: Handbook Digital + PPT) -->
+    <div class="admin-nav-accordion" data-nav-group="panduan">
+      <button
+        type="button"
+        class="admin-nav-accordion__trigger"
+        aria-expanded="false"
+        aria-controls="nav-sub-panduan"
+        data-nav-toggle="panduan">
+        <span class="admin-nav-accordion__title">
+          <span class="material-symbols-outlined nav-group-icon" aria-hidden="true">menu_book</span>
+          <span>Panduan Admin</span>
+        </span>
+        <span class="material-symbols-outlined admin-nav-accordion__caret" aria-hidden="true">expand_more</span>
+      </button>
+      <ul id="nav-sub-panduan" class="admin-nav-accordion__list" hidden>
+        <li>
+          <a href="#handbook-admin" data-section="handbook-admin" data-rbac-modul="handbook" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">auto_stories</span>
+            <span>Handbook Digital (14 Bab)</span>
+          </a>
+        </li>
+        <li>
+          <a href="../unduhan/HIMPALUBI-Admin-Handbook.pptx" download="HIMPALUBI-Admin-Handbook.pptx" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">slideshow</span>
+            <span>Unduh PPT Handbook</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <!-- G. Sistem & Pengaturan -->
     <div class="admin-nav-accordion" data-nav-group="sistem">
       <button
         type="button"
@@ -200,12 +265,24 @@
       </button>
       <ul id="nav-sub-sistem" class="admin-nav-accordion__list" hidden>
         <li>
-          <a href="#kelola-pengaturan" data-section="kelola-pengaturan" class="admin-nav-link admin-nav-link--sub">
+          <a href="#kelola-pengaturan" data-section="kelola-pengaturan" data-rbac-modul="pengaturan" class="admin-nav-link admin-nav-link--sub">
             <span class="material-symbols-outlined nav-icon" aria-hidden="true">tune</span>
             <span>Pengaturan Website</span>
           </a>
         </li>
         <li id="grup-admin-slot" class="contents"></li>
+        <li>
+          <a href="#audit-log" data-section="audit-log" data-rbac-modul="audit" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">history</span>
+            <span>Riwayat Aktivitas</span>
+          </a>
+        </li>
+        <li>
+          <a href="#diagnostik-sistem" data-section="diagnostik-sistem" data-rbac-modul="admin" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">monitor_heart</span>
+            <span>Diagnostik Sistem</span>
+          </a>
+        </li>
       </ul>
     </div>
 

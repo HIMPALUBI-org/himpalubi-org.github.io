@@ -1,4 +1,4 @@
-<!-- Admin Top Navbar (Modular Partial) -->
+<!-- Admin Top Navbar (Modular Partial — Redesain Tahap 3–9) -->
 <header id="admin-top-navbar" class="admin-top-navbar">
 
   <!-- Kiri: Toggle Sidebar, Brand Mini & Breadcrumb Aktif -->
@@ -38,8 +38,76 @@
     </div>
   </div>
 
-  <!-- Kanan: Dropdown Profil Administrator -->
-  <div class="flex items-center gap-2 flex-shrink-0">
+  <!-- Kanan: Pencarian Global, Chat, Notifikasi, Panduan, Dropdown Profil -->
+  <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+
+    <!-- Tombol Pencarian Global (Ctrl+K) -->
+    <button
+      type="button"
+      id="btn-global-search"
+      class="adm-nav-tool-btn adm-nav-search-trigger"
+      aria-label="Buka pencarian global (Ctrl+K)"
+      title="Pencarian global (Ctrl+K)">
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span>
+      <span class="adm-nav-search-label">Cari cepat...</span>
+      <kbd class="adm-nav-kbd">Ctrl K</kbd>
+    </button>
+
+    <!-- Pintasan Chat Admin -->
+    <a
+      href="#chat-admin"
+      data-section="chat-admin"
+      id="btn-nav-chat"
+      class="adm-nav-tool-btn"
+      aria-label="Buka Chat Admin"
+      title="Chat Admin">
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">forum</span>
+      <span id="nav-badge-chat" class="adm-nav-dot" hidden aria-label="pesan belum dibaca"></span>
+    </a>
+
+    <!-- Pusat Notifikasi -->
+    <div class="relative" id="container-notif-navbar">
+      <button
+        type="button"
+        id="btn-notif-navbar"
+        class="adm-nav-tool-btn"
+        aria-expanded="false"
+        aria-haspopup="true"
+        aria-label="Notifikasi admin"
+        title="Notifikasi admin">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+        <span id="nav-badge-notif" class="adm-nav-dot" hidden aria-label="notifikasi baru"></span>
+      </button>
+
+      <div
+        id="panel-notif-navbar"
+        class="adm-notif-popover hidden"
+        role="region"
+        aria-label="Daftar notifikasi">
+        <div class="adm-notif-head">
+          <div>
+            <strong>Notifikasi</strong>
+            <span id="notif-unread-label" class="adm-notif-sub">Terbaru</span>
+          </div>
+          <button type="button" id="btn-tandai-semua-notif" class="adm-link-btn">Tandai dibaca</button>
+        </div>
+        <div id="daftar-notif-navbar" class="adm-notif-list">
+          <div class="adm-notif-empty">Belum ada notifikasi baru.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pintasan Handbook -->
+    <a
+      href="#handbook-admin"
+      data-section="handbook-admin"
+      class="adm-nav-tool-btn adm-hide-xs"
+      aria-label="Buka Panduan Admin Handbook"
+      title="Panduan Admin Handbook (14 Bab)">
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu_book</span>
+    </a>
+
+    <!-- Dropdown Profil Administrator -->
     <div class="relative" id="container-profil-navbar">
       <button
         type="button"
@@ -53,7 +121,7 @@
         </span>
         <span class="hidden lg:flex flex-col text-left">
           <span id="admin-navbar-email" class="text-xs font-semibold text-on-surface max-w-[160px] truncate leading-tight">Admin</span>
-          <span class="text-[10px] text-secondary leading-tight">Administrator</span>
+          <span id="admin-navbar-role" class="text-[10px] text-secondary leading-tight">Administrator</span>
         </span>
         <span class="material-symbols-outlined text-[18px] text-secondary transition-transform duration-200 hidden sm:inline" id="profil-navbar-caret" aria-hidden="true">expand_more</span>
       </button>
@@ -65,6 +133,7 @@
         <div class="px-3 py-2 border-b border-surface-container mb-1">
           <span class="text-[10px] font-medium text-secondary block uppercase tracking-wider">Masuk sebagai</span>
           <span id="admin-dropdown-email" class="text-xs font-bold text-on-surface block truncate">Memuat...</span>
+          <span id="admin-dropdown-role" class="text-[11px] font-semibold text-primary block mt-0.5">Memeriksa peran...</span>
         </div>
         <button
           type="button"

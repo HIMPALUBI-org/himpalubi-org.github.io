@@ -207,15 +207,25 @@
     return Array.from(peta.values()).sort((a, b) => b.total - a.total || a.kegiatan.localeCompare(b.kegiatan, "id"));
   }
 
-  function susunRiwayatStatus(riwayatLama, { dari, ke, oleh, catatan, waktu }) {
+  function susunRiwayatStatus(riwayatLama, { dari, ke, oleh, catatan, waktu, perubahan_penempatan }) {
     const arr = Array.isArray(riwayatLama) ? [...riwayatLama] : [];
-    arr.push({
+    const entry = {
       dari: String(dari || "-"),
       ke: String(ke || "-"),
       oleh: String(oleh || "Administrator"),
       catatan: String(catatan || "").trim(),
       waktu: waktu || new Date().toISOString(),
-    });
+    };
+    if (perubahan_penempatan && typeof perubahan_penempatan === "object") {
+      entry.perubahan_penempatan = {
+        jenis: String(perubahan_penempatan.jenis || "divisi"),
+        pilihan_asli: String(perubahan_penempatan.pilihan_asli || "-"),
+        sebelum: String(perubahan_penempatan.sebelum || "-"),
+        sesudah: String(perubahan_penempatan.sesudah || "-"),
+        alasan: String(perubahan_penempatan.alasan || "").trim(),
+      };
+    }
+    arr.push(entry);
     return arr;
   }
 
@@ -818,6 +828,7 @@
         judul: `${r.dari || "-"} → ${r.ke || "-"}`,
         sub: `${r.oleh || "Admin"}${r.catatan ? " • " + r.catatan : ""}`,
         waktu: r.waktu || "",
+        pindah: r.perubahan_penempatan || null,
       });
     });
     (Array.isArray(auditLogs) ? auditLogs : []).forEach((a) => {
@@ -825,6 +836,7 @@
         judul: a.aksi || "Aktivitas",
         sub: `${a.admin_email || "Admin"} • ${a.ringkasan || ""}`,
         waktu: a.waktu || "",
+        pindah: null,
       });
     });
     items.sort((a, b) => new Date(b.waktu || 0) - new Date(a.waktu || 0));
@@ -832,7 +844,7 @@
     if (!items.length) {
       return `<p class="text-xs text-secondary italic">Belum ada riwayat perubahan status atau aktivitas.</p>`;
     }
-    return `<ul class="space-y-2 max-h-44 overflow-y-auto pr-1">
+    return `<ul class="space-y-2 max-h-56 overflow-y-auto pr-1">
       ${items.map((it) => `
         <li class="p-2.5 rounded-xl bg-surface border border-surface-container text-xs">
           <div class="flex items-center justify-between gap-2">
@@ -840,6 +852,13 @@
             <span class="text-[11px] text-secondary whitespace-nowrap">${esc(formatWaktuWibSafe(it.waktu))}</span>
           </div>
           <p class="text-secondary mt-0.5 leading-relaxed">${esc(it.sub)}</p>
+          ${it.pindah ? `
+            <div class="adm-riwayat-transfer">
+              <strong>Pemindahan ${esc(it.pindah.jenis === "sie" ? "Sie" : "Divisi / Bidang")}:</strong>
+              ${esc(it.pindah.sebelum)} &rarr; <strong>${esc(it.pindah.sesudah)}</strong>
+              <span> (Pilihan asli: ${esc(it.pindah.pilihan_asli)})</span>
+              ${it.pindah.alasan ? `<br><span>Alasan: ${esc(it.pindah.alasan)}</span>` : ""}
+            </div>` : ""}
         </li>`).join("")}
     </ul>`;
   }
@@ -1507,6 +1526,24 @@
               <input type="text" id="oprec_sel_periode" maxlength="40" value="${esc(p.periode || "")}" placeholder="Mis. 2026/2027" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
             </div>
           </div>
+          <div id="oprec_transfer_box" class="adm-transfer-card" hidden>
+            <div class="flex items-center gap-1.5 font-bold text-primary">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">swap_horiz</span>
+              <span>Perubahan Penempatan Divisi / Bidang Terdeteksi</span>
+            </div>
+            <div class="adm-transfer-flow">
+              <span class="adm-transfer-chip">Pilihan asli: ${esc(p.bidang_utama || "-")}</span>
+              <span>&rarr;</span>
+              <span class="adm-transfer-chip">Sebelumnya: ${esc(p.penempatan_akhir || p.bidang_utama || "-")}</span>
+              <span>&rarr;</span>
+              <span class="adm-transfer-chip adm-transfer-chip--new" id="oprec_transfer_new_label">-</span>
+            </div>
+            <div class="mt-2.5">
+              <label for="oprec_sel_alasan_pindah" class="block text-[11px] font-semibold text-on-surface uppercase mb-1">Alasan Pemindahan Divisi / Bidang (Wajib untuk Audit)</label>
+              <input type="text" id="oprec_sel_alasan_pindah" maxlength="400" placeholder="Mis. Hasil wawancara lebih sesuai dengan kebutuhan bidang Humas" class="w-full px-3 py-2 bg-surface-container-lowest rounded-xl border border-primary/40 text-xs text-on-surface min-h-[44px]">
+              <p class="text-[11px] text-secondary mt-1 m-0">Pilihan asli pendaftar tetap tersimpan aman dan tidak pernah ditimpa.</p>
+            </div>
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label for="oprec_sel_catatan" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Catatan &amp; Evaluasi Tim Seleksi</label>
@@ -1554,10 +1591,31 @@
       panggilSyncSheets("oprec", "single", p.id);
     });
 
+    const penempatanInputOprec = overlay.querySelector("#oprec_sel_penempatan");
+    const transferBoxOprec = overlay.querySelector("#oprec_transfer_box");
+    const transferNewLblOprec = overlay.querySelector("#oprec_transfer_new_label");
+    const cekTransferOprec = () => {
+      const baru = (penempatanInputOprec?.value || "").trim();
+      const acuan = (p.penempatan_akhir || p.bidang_utama || "").trim();
+      const berubah = Boolean(baru && teksKecil(baru) !== teksKecil(acuan));
+      if (transferBoxOprec) transferBoxOprec.hidden = !berubah;
+      if (transferNewLblOprec) transferNewLblOprec.textContent = baru || "-";
+    };
+    penempatanInputOprec?.addEventListener("input", cekTransferOprec);
+    penempatanInputOprec?.addEventListener("change", cekTransferOprec);
+
     overlay.querySelector("#form-seleksi-oprec")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const statusBaru = overlay.querySelector("#oprec_sel_status").value;
       const penempatanAkhir = overlay.querySelector("#oprec_sel_penempatan").value.trim() || null;
+      const alasanPindah = (overlay.querySelector("#oprec_sel_alasan_pindah")?.value || "").trim();
+      const acuanSebelumnya = (p.penempatan_akhir || p.bidang_utama || "").trim();
+      const terjadiPemindahan = Boolean(penempatanAkhir && teksKecil(penempatanAkhir) !== teksKecil(acuanSebelumnya));
+      if (terjadiPemindahan && !alasanPindah) {
+        toast("Harap isi alasan pemindahan divisi/bidang agar tercatat di riwayat audit.", "gagal");
+        overlay.querySelector("#oprec_sel_alasan_pindah")?.focus();
+        return;
+      }
       const jabatanPenempatan = overlay.querySelector("#oprec_sel_jabatan").value.trim() || null;
       const publikasiStatus = overlay.querySelector("#oprec_sel_publikasi").value === "terbit" ? "terbit" : "draft";
       const adminSt = overlay.querySelector("#oprec_sel_admin").value;
@@ -1577,14 +1635,23 @@
       const emailBaru = overlay.querySelector("#oprec_edit_email").value.trim() || p.email;
 
       const admin = await ambilEmailAdminSaatIni();
-      const infoPenempatan = penempatanAkhir && teksKecil(penempatanAkhir) !== teksKecil(p.bidang_utama)
-        ? `Pilihan awal: ${p.bidang_utama || "-"} → Penempatan akhir: ${penempatanAkhir}`
-        : (penempatanAkhir ? `Penempatan akhir: ${penempatanAkhir}` : `Tahap: ${tahapan}`);
+      const infoPenempatan = terjadiPemindahan
+        ? `Pindah divisi: ${acuanSebelumnya || "-"} → ${penempatanAkhir} (Asli: ${p.bidang_utama || "-"})`
+        : (penempatanAkhir && teksKecil(penempatanAkhir) !== teksKecil(p.bidang_utama)
+          ? `Pilihan awal: ${p.bidang_utama || "-"} → Penempatan akhir: ${penempatanAkhir}`
+          : (penempatanAkhir ? `Penempatan akhir: ${penempatanAkhir}` : `Tahap: ${tahapan}`));
       const riwayatBaru = susunRiwayatStatus(p.riwayat_status, {
         dari: p.status || "Menunggu",
         ke: statusBaru,
         oleh: admin.email,
-        catatan: [infoPenempatan, catatan].filter(Boolean).join(" • "),
+        catatan: [infoPenempatan, alasanPindah ? `Alasan: ${alasanPindah}` : "", catatan].filter(Boolean).join(" • "),
+        perubahan_penempatan: terjadiPemindahan ? {
+          jenis: "divisi",
+          pilihan_asli: p.bidang_utama || "-",
+          sebelum: acuanSebelumnya || "-",
+          sesudah: penempatanAkhir,
+          alasan: alasanPindah,
+        } : null,
       });
 
       const payloadDasar = {
@@ -1626,13 +1693,17 @@
       }
 
       if (error) { toast("Gagal menyimpan seleksi OPREC.", "gagal"); return; }
+      const ringkasLog = `Status: ${statusBaru} (${publikasiStatus}) • ${infoPenempatan}${alasanPindah ? " • Alasan: " + alasanPindah : ""}${nilai !== null ? " • Nilai: " + nilai : ""}`;
       await catatLogPendaftaran({
         jenis: "oprec_pengurus",
         pendaftarId: p.id,
         namaPendaftar: namaBaru,
-        aksi: "ubah_seleksi",
-        ringkasan: `Status: ${statusBaru} (${publikasiStatus}) • ${infoPenempatan}${nilai !== null ? " • Nilai: " + nilai : ""}`,
+        aksi: terjadiPemindahan ? "pindah_divisi" : "ubah_seleksi",
+        ringkasan: ringkasLog,
       });
+      if (global.HimpalubiAudit && typeof global.HimpalubiAudit.catatAktivitas === "function") {
+        void global.HimpalubiAudit.catatAktivitas("oprec", terjadiPemindahan ? "pindah_divisi" : "ubah_seleksi", `${namaBaru}: ${ringkasLog}`, String(p.id), terjadiPemindahan ? { pilihan_asli: p.bidang_utama, sebelum: acuanSebelumnya, sesudah: penempatanAkhir, alasan: alasanPindah } : {});
+      }
       toast(`Seleksi & penempatan OPREC ${namaBaru} diperbarui.`, "sukses");
       close();
       await muatTabelOprec();
@@ -2014,6 +2085,24 @@
               <input type="text" id="panitia_sel_periode" maxlength="40" value="${esc(p.periode || "")}" placeholder="Mis. 2026/2027" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
             </div>
           </div>
+          <div id="panitia_transfer_box" class="adm-transfer-card" hidden>
+            <div class="flex items-center gap-1.5 font-bold text-primary">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">swap_horiz</span>
+              <span>Perubahan Penempatan Sie Terdeteksi</span>
+            </div>
+            <div class="adm-transfer-flow">
+              <span class="adm-transfer-chip">Sie awal: ${esc(p.divisi_utama || "-")}</span>
+              <span>&rarr;</span>
+              <span class="adm-transfer-chip">Sebelumnya: ${esc(p.penempatan_akhir || p.divisi_utama || "-")}</span>
+              <span>&rarr;</span>
+              <span class="adm-transfer-chip adm-transfer-chip--new" id="panitia_transfer_new_label">-</span>
+            </div>
+            <div class="mt-2.5">
+              <label for="panitia_sel_alasan_pindah" class="block text-[11px] font-semibold text-on-surface uppercase mb-1">Alasan Pemindahan Sie (Wajib untuk Audit)</label>
+              <input type="text" id="panitia_sel_alasan_pindah" maxlength="400" placeholder="Mis. Kuota Sie Acara penuh, dialihkan ke Sie Perlengkapan" class="w-full px-3 py-2 bg-surface-container-lowest rounded-xl border border-primary/40 text-xs text-on-surface min-h-[44px]">
+              <p class="text-[11px] text-secondary mt-1 m-0">Pilihan Sie asli pendaftar tetap tersimpan aman dan tidak pernah ditimpa.</p>
+            </div>
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label for="panitia_sel_catatan" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Catatan Koordinator Kegiatan</label>
@@ -2061,10 +2150,31 @@
       panggilSyncSheets("kepanitiaan", "single", p.id);
     });
 
+    const penempatanInputPanitia = overlay.querySelector("#panitia_sel_penempatan");
+    const transferBoxPanitia = overlay.querySelector("#panitia_transfer_box");
+    const transferNewLblPanitia = overlay.querySelector("#panitia_transfer_new_label");
+    const cekTransferPanitia = () => {
+      const baru = (penempatanInputPanitia?.value || "").trim();
+      const acuan = (p.penempatan_akhir || p.divisi_utama || "").trim();
+      const berubah = Boolean(baru && teksKecil(baru) !== teksKecil(acuan));
+      if (transferBoxPanitia) transferBoxPanitia.hidden = !berubah;
+      if (transferNewLblPanitia) transferNewLblPanitia.textContent = baru || "-";
+    };
+    penempatanInputPanitia?.addEventListener("input", cekTransferPanitia);
+    penempatanInputPanitia?.addEventListener("change", cekTransferPanitia);
+
     overlay.querySelector("#form-status-panitia")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const statusBaru = overlay.querySelector("#panitia_sel_status").value;
       const penempatanAkhir = overlay.querySelector("#panitia_sel_penempatan").value.trim() || null;
+      const alasanPindah = (overlay.querySelector("#panitia_sel_alasan_pindah")?.value || "").trim();
+      const acuanSebelumnya = (p.penempatan_akhir || p.divisi_utama || "").trim();
+      const terjadiPemindahan = Boolean(penempatanAkhir && teksKecil(penempatanAkhir) !== teksKecil(acuanSebelumnya));
+      if (terjadiPemindahan && !alasanPindah) {
+        toast("Harap isi alasan pemindahan Sie agar tercatat di riwayat audit.", "gagal");
+        overlay.querySelector("#panitia_sel_alasan_pindah")?.focus();
+        return;
+      }
       const jabatanPenempatan = overlay.querySelector("#panitia_sel_jabatan").value.trim() || null;
       const publikasiStatus = overlay.querySelector("#panitia_sel_publikasi").value === "terbit" ? "terbit" : "draft";
       const periode = overlay.querySelector("#panitia_sel_periode").value.trim() || null;
@@ -2079,14 +2189,23 @@
       const emailBaru = overlay.querySelector("#panitia_edit_email").value.trim() || p.email;
 
       const admin = await ambilEmailAdminSaatIni();
-      const infoPenempatan = penempatanAkhir && teksKecil(penempatanAkhir) !== teksKecil(p.divisi_utama)
-        ? `Pilihan awal: ${p.divisi_utama || "-"} → Penempatan akhir: ${penempatanAkhir}`
-        : (penempatanAkhir ? `Penempatan akhir: ${penempatanAkhir}` : "");
+      const infoPenempatan = terjadiPemindahan
+        ? `Pindah Sie: ${acuanSebelumnya || "-"} → ${penempatanAkhir} (Asli: ${p.divisi_utama || "-"})`
+        : (penempatanAkhir && teksKecil(penempatanAkhir) !== teksKecil(p.divisi_utama)
+          ? `Pilihan awal: ${p.divisi_utama || "-"} → Penempatan akhir: ${penempatanAkhir}`
+          : (penempatanAkhir ? `Penempatan akhir: ${penempatanAkhir}` : ""));
       const riwayatBaru = susunRiwayatStatus(p.riwayat_status, {
         dari: p.status || "Menunggu",
         ke: statusBaru,
         oleh: admin.email,
-        catatan: [infoPenempatan, catatan].filter(Boolean).join(" • "),
+        catatan: [infoPenempatan, alasanPindah ? `Alasan: ${alasanPindah}` : "", catatan].filter(Boolean).join(" • "),
+        perubahan_penempatan: terjadiPemindahan ? {
+          jenis: "sie",
+          pilihan_asli: p.divisi_utama || "-",
+          sebelum: acuanSebelumnya || "-",
+          sesudah: penempatanAkhir,
+          alasan: alasanPindah,
+        } : null,
       });
 
       const payloadDasar = {
@@ -2124,13 +2243,17 @@
       }
 
       if (error) { toast("Gagal menyimpan status kepanitiaan.", "gagal"); return; }
+      const ringkasLog = `${p.kegiatan}: ${statusBaru} (${publikasiStatus})${infoPenempatan ? " • " + infoPenempatan : ""}${alasanPindah ? " • Alasan: " + alasanPindah : ""}`;
       await catatLogPendaftaran({
         jenis: "kepanitiaan",
         pendaftarId: p.id,
         namaPendaftar: namaBaru,
-        aksi: "ubah_status",
-        ringkasan: `${p.kegiatan}: ${statusBaru} (${publikasiStatus})${infoPenempatan ? " • " + infoPenempatan : ""}`,
+        aksi: terjadiPemindahan ? "pindah_sie" : "ubah_status",
+        ringkasan: ringkasLog,
       });
+      if (global.HimpalubiAudit && typeof global.HimpalubiAudit.catatAktivitas === "function") {
+        void global.HimpalubiAudit.catatAktivitas("kepanitiaan", terjadiPemindahan ? "pindah_sie" : "ubah_status", `${namaBaru}: ${ringkasLog}`, String(p.id), terjadiPemindahan ? { kegiatan: p.kegiatan, pilihan_asli: p.divisi_utama, sebelum: acuanSebelumnya, sesudah: penempatanAkhir, alasan: alasanPindah } : {});
+      }
       toast(`Status & penempatan kepanitiaan ${namaBaru} diperbarui.`, "sukses");
       close();
       await muatTabelKepanitiaan();

@@ -117,16 +117,27 @@ async function ambilData() {
   if (arg) return JSON.parse(readFileSync(arg.slice("--contoh=".length), "utf8"));
 
   const { url, kunci } = bacaKonfigurasi();
-  const kolom = "id,judul,isi,tanggal,penulis,foto_url,created_at,kategori,views";
-  const alamat = `${url}/rest/v1/berita?select=${kolom}&order=tanggal.desc,created_at.desc&limit=1000`;
+  const kolomBaru = "id,judul,isi,tanggal,penulis,foto_url,created_at,kategori,views,status_publikasi";
+  const kolomLama = "id,judul,isi,tanggal,penulis,foto_url,created_at,kategori,views";
   const kepala = { apikey: kunci, Accept: "application/json" };
   if (kunci.startsWith("eyJ")) kepala.Authorization = `Bearer ${kunci}`;
 
   let galat;
+  let pakaiKolomBaru = true;
   for (let percobaan = 1; percobaan <= 3; percobaan++) {
     try {
+      const kolom = pakaiKolomBaru ? kolomBaru : kolomLama;
+      const alamat = `${url}/rest/v1/berita?select=${kolom}&order=tanggal.desc,created_at.desc&limit=1000`;
       const r = await fetch(alamat, { headers: kepala });
-      if (!r.ok) throw new Error(`Supabase membalas ${r.status}: ${(await r.text()).slice(0, 200)}`);
+      if (!r.ok) {
+        const bodyErr = (await r.text()).slice(0, 240);
+        if (pakaiKolomBaru && /status_publikasi|42703/i.test(bodyErr)) {
+          pakaiKolomBaru = false;
+          percobaan -= 1;
+          continue;
+        }
+        throw new Error(`Supabase membalas ${r.status}: ${bodyErr}`);
+      }
       const data = await r.json();
       if (!Array.isArray(data)) throw new Error("Balasan Supabase bukan daftar data.");
       return data;
@@ -422,7 +433,9 @@ async function utama() {
   const templat = readFileSync(berkasTemplat, "utf8");
 
   const baris = await ambilData();
-  const semua = baris.filter((b) => b && b.id && b.judul).map(siapkanItem);
+  const semua = baris
+    .filter((b) => b && b.id && b.judul && (!b.status_publikasi || b.status_publikasi === "dipublikasikan"))
+    .map(siapkanItem);
 
   const dipakai = new Map();
   for (const it of semua) {

@@ -238,7 +238,7 @@
     }
   </style>
   <link rel="stylesheet" href="../css/tailwind.css?v=1.0">
-  <link rel="stylesheet" href="../css/admin.css?v=2.2">
+  <link rel="stylesheet" href="../css/admin.css?v=4.1">
   <link rel="stylesheet" href="../css/accessibility.css?v=1.0">
   <script src="../js/accessibility/settings.js?v=1.0"></script>
 </head>
@@ -283,6 +283,7 @@
               <div class="admin-overview-hero__date">
                 <span class="material-symbols-outlined text-[15px]" aria-hidden="true">calendar_today</span>
                 <span id="admin-tanggal-hari-ini">Panel Administrasi</span>
+                <span id="admin-hero-role-badge" class="adm-pill adm-pill--brand">Admin</span>
               </div>
               <h1 class="admin-overview-hero__title">Ringkasan Organisasi</h1>
               <p class="admin-overview-hero__sub">Gambaran cepat keanggotaan, pendaftaran, publikasi konten, dan status layanan HIMPALUBI UNIPAR.</p>
@@ -502,6 +503,22 @@
             <div class="admin-panel">
               <div class="admin-panel__head">
                 <div>
+                  <h2 class="admin-panel__title">Pengumuman Internal</h2>
+                  <p class="admin-panel__sub">Informasi dan keputusan penting untuk pengurus.</p>
+                </div>
+                <a href="#pengumuman-internal" data-section="pengumuman-internal" class="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline min-h-[44px] px-1">
+                  <span>Lihat Semua</span>
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
+                </a>
+              </div>
+              <div id="ringkasan-pengumuman-internal" class="space-y-2.5">
+                <p class="text-xs text-secondary m-0">Belum ada pengumuman internal terbaru.</p>
+              </div>
+            </div>
+
+            <div class="admin-panel">
+              <div class="admin-panel__head">
+                <div>
                   <h2 class="admin-panel__title">Aksi Cepat</h2>
                   <p class="admin-panel__sub">Tugas harian administrator.</p>
                 </div>
@@ -584,6 +601,22 @@
               <div>
                 <label for="penulis" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Penulis / Redaksi</label>
                 <input type="text" id="penulis" name="penulis" placeholder="Contoh: Divisi Kominfo" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+              </div>
+
+              <div>
+                <label for="status_publikasi" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Status Publikasi</label>
+                <select id="status_publikasi" name="status_publikasi" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                  <option value="dipublikasikan" selected>Dipublikasikan (Tayang)</option>
+                  <option value="draft">Draft (Konsep Internal)</option>
+                  <option value="menunggu_persetujuan">Menunggu Persetujuan</option>
+                  <option value="terjadwal">Terjadwal</option>
+                  <option value="diarsipkan">Diarsipkan</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="catatan_review" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Catatan Review (Opsional)</label>
+                <input type="text" id="catatan_review" name="catatan_review" placeholder="Mis. siap cek BPH sebelum tayang" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
               </div>
 
               <div class="md:col-span-2">
@@ -677,6 +710,22 @@
                   <option value="kompetisi">Kompetisi Mahasiswa</option>
                 </select>
                 <p class="mt-1 text-[11px] text-secondary">Dipakai untuk tombol kategori di halaman Kegiatan.</p>
+              </div>
+
+              <div>
+                <label for="status_publikasi-kegiatan" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Status Publikasi</label>
+                <select id="status_publikasi-kegiatan" name="status_publikasi" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                  <option value="dipublikasikan" selected>Dipublikasikan (Tayang)</option>
+                  <option value="draft">Draft (Konsep Internal)</option>
+                  <option value="menunggu_persetujuan">Menunggu Persetujuan</option>
+                  <option value="terjadwal">Terjadwal</option>
+                  <option value="diarsipkan">Diarsipkan</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="catatan_review-kegiatan" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Catatan Review (Opsional)</label>
+                <input type="text" id="catatan_review-kegiatan" name="catatan_review" placeholder="Mis. cek tanggal &amp; narasumber" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
               </div>
 <div class="md:col-span-2">
                 <label for="foto_url-kegiatan" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Foto Dokumentasi Kegiatan (Opsional)</label>
@@ -2850,6 +2899,272 @@
 
       </section>
 
+      <!-- ================= 9B. CHAT ANTAR-ADMIN (REALTIME) ================= -->
+      <section id="chat-admin" class="admin-section">
+        <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2 text-xs font-semibold text-primary uppercase tracking-wider mb-1">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">forum</span>
+              <span>Komunikasi Internal</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">Chat Antar-Admin</h1>
+            <p class="text-sm text-secondary mt-1">Koordinasi cepat antar pengurus melalui ruang grup atau pesan langsung (DM) secara realtime.</p>
+          </div>
+          <button type="button" id="btn-chat-new-room" class="adm-btn-primary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_comment</span>
+            <span>Ruang / DM Baru</span>
+          </button>
+        </div>
+
+        <div id="banner-chat-migrasi" class="adm-notice mb-4" hidden role="status">
+          <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">info</span>
+          <div>Fitur Chat Realtime aktif setelah file <code>sql/migrasi_tahap33_admin_rbac_chat_handbook.sql</code> dijalankan di Supabase SQL Editor.</div>
+        </div>
+
+        <div id="adm-chat-shell" class="adm-chat-shell">
+          <aside class="adm-chat-sidebar" aria-label="Daftar ruang percakapan admin">
+            <div class="adm-chat-sidebar__head">
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <strong class="text-sm text-on-surface">Percakapan</strong>
+                <span class="adm-pill adm-pill--neutral">Realtime</span>
+              </div>
+              <input type="search" id="chat-room-search" placeholder="Cari ruang atau admin..." aria-label="Cari ruang atau admin" class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
+            </div>
+            <div id="chat-room-list" class="adm-chat-room-list" role="list">
+              <p class="text-xs text-secondary text-center py-6 m-0">Memuat ruang percakapan...</p>
+            </div>
+          </aside>
+
+          <div class="adm-chat-main">
+            <div class="adm-chat-header">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <button type="button" id="btn-chat-back" class="adm-chat-back-btn adm-btn-icon" aria-label="Kembali ke daftar percakapan">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+                </button>
+                <div class="min-w-0">
+                  <h2 id="chat-active-title" class="text-sm sm:text-base font-bold text-on-surface m-0 truncate">Pilih percakapan</h2>
+                  <p id="chat-active-sub" class="text-xs text-secondary m-0 truncate">Klik salah satu ruang di sebelah kiri untuk mulai berdiskusi.</p>
+                </div>
+              </div>
+            </div>
+
+            <div id="chat-messages-box" class="adm-chat-messages" aria-live="polite">
+              <p class="text-xs text-secondary text-center my-auto">Belum ada percakapan dipilih.</p>
+            </div>
+
+            <form id="form-chat-composer" class="adm-chat-composer">
+              <label for="chat-file-input" class="adm-btn-icon cursor-pointer" title="Lampirkan berkas (maks. 5 MB)" aria-label="Lampirkan berkas">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">attach_file</span>
+                <input type="file" id="chat-file-input" class="sr-only">
+              </label>
+              <div class="flex-1 min-w-0 flex flex-col gap-1">
+                <span id="chat-file-label" class="text-[11px] text-primary font-semibold truncate hidden"></span>
+                <textarea id="chat-message-input" rows="1" placeholder="Tulis pesan untuk pengurus... (Enter untuk kirim)" aria-label="Tulis pesan chat"></textarea>
+              </div>
+              <button type="submit" id="btn-chat-send" class="adm-btn-primary" aria-label="Kirim pesan">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">send</span>
+                <span class="hidden sm:inline">Kirim</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 9C. PENGUMUMAN INTERNAL ADMIN ================= -->
+      <section id="pengumuman-internal" class="admin-section">
+        <div class="mb-6">
+          <div class="flex items-center gap-2 text-xs font-semibold text-primary uppercase tracking-wider mb-1">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">campaign</span>
+            <span>Komunikasi Internal</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">Pengumuman Internal Pengurus</h1>
+          <p class="text-sm text-secondary mt-1">Papan informasi resmi khusus internal admin — terpisah dari chat harian dan pengumuman publik.</p>
+        </div>
+
+        <div id="banner-ann-migrasi" class="adm-notice mb-4" hidden role="status">
+          <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">info</span>
+          <div>Pengumuman Internal aktif setelah file <code>sql/migrasi_tahap33_admin_rbac_chat_handbook.sql</code> dijalankan di Supabase SQL Editor.</div>
+        </div>
+
+        <div class="bg-surface-container-lowest rounded-2xl p-6 border border-surface-container shadow-sm mb-6">
+          <h2 class="text-base sm:text-lg font-bold text-on-surface mb-4">Terbitkan Pengumuman Internal</h2>
+          <form id="form-pengumuman-internal" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="md:col-span-2">
+              <label for="ann-judul" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Judul Pengumuman</label>
+              <input type="text" id="ann-judul" name="judul" required maxlength="160" placeholder="Mis. Rapat Koordinasi Persiapan OPREC" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface">
+            </div>
+            <div>
+              <label for="ann-prioritas" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Prioritas</label>
+              <select id="ann-prioritas" name="prioritas" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface">
+                <option value="info" selected>Informasi</option>
+                <option value="penting">Penting</option>
+                <option value="mendesak">Mendesak</option>
+              </select>
+            </div>
+            <div class="flex items-end">
+              <label class="inline-flex items-center gap-2 text-sm text-on-surface min-h-[44px] cursor-pointer">
+                <input type="checkbox" id="ann-pin" name="is_pinned" class="w-5 h-5 accent-[#9E001F]">
+                <span>Sematkan di bagian atas</span>
+              </label>
+            </div>
+            <div class="md:col-span-2">
+              <label for="ann-isi" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Isi Pengumuman</label>
+              <textarea id="ann-isi" name="isi" rows="4" required placeholder="Tuliskan detail instruksi, jadwal, atau keputusan rapat..." class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface"></textarea>
+            </div>
+            <div class="md:col-span-2">
+              <button type="submit" class="adm-btn-primary">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">send</span>
+                <span>Terbitkan Pengumuman</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="tab-switch" role="tablist" aria-label="Filter pengumuman internal">
+          <button type="button" class="tab-btn aktif" data-filter-ann="semua">Semua</button>
+          <button type="button" class="tab-btn" data-filter-ann="belum_dibaca">Belum Dibaca</button>
+          <button type="button" class="tab-btn" data-filter-ann="penting">Penting &amp; Mendesak</button>
+          <button type="button" class="tab-btn" data-filter-ann="disematkan">Disematkan</button>
+        </div>
+
+        <div id="daftar-pengumuman-internal" class="adm-ann-grid" aria-live="polite">
+          <p class="text-xs text-secondary m-0">Memuat pengumuman internal...</p>
+        </div>
+      </section>
+
+      <!-- ================= 9D. ADMIN HANDBOOK (14 BAB + PPT) ================= -->
+      <section id="handbook-admin" class="admin-section">
+        <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2 text-xs font-semibold text-primary uppercase tracking-wider mb-1">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">menu_book</span>
+              <span>Panduan Admin</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">Admin Handbook HIMPALUBI</h1>
+            <p class="text-sm text-secondary mt-1">Buku panduan digital 14 bab untuk mempermudah orientasi pengurus baru dan serah terima periode.</p>
+          </div>
+          <a href="../unduhan/HIMPALUBI-Admin-Handbook.pptx" download class="adm-btn-primary no-underline">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">slideshow</span>
+            <span>Unduh PPT Handbook (.pptx)</span>
+          </a>
+        </div>
+
+        <div id="banner-handbook-migrasi" class="adm-notice mb-4" hidden role="status">
+          <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">info</span>
+          <div>Menampilkan panduan bawaan 14 bab. Penyimpanan perubahan CMS ke database aktif setelah <code>sql/migrasi_tahap33_admin_rbac_chat_handbook.sql</code> dijalankan di Supabase.</div>
+        </div>
+
+        <div class="adm-handbook-shell">
+          <aside class="adm-handbook-toc" aria-label="Daftar isi 14 bab Handbook">
+            <div>
+              <input type="search" id="handbook-search-input" placeholder="Cari bab panduan..." aria-label="Cari bab handbook" class="w-full px-3.5 py-2.5 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
+            </div>
+            <div class="px-1">
+              <div class="flex items-center justify-between text-[11px] font-semibold text-secondary mb-1.5">
+                <span>Progres Membaca</span>
+                <span id="handbook-progress-text">0 dari 14 bab</span>
+              </div>
+              <div class="h-2 rounded-full bg-surface-container overflow-hidden">
+                <div id="handbook-progress-bar" class="h-full bg-primary transition-all duration-300" style="width: 0%;"></div>
+              </div>
+            </div>
+            <div id="handbook-toc-list" class="space-y-1"></div>
+          </aside>
+
+          <div id="handbook-reader-content" class="adm-handbook-reader" aria-live="polite">
+            <p class="text-sm text-secondary m-0">Memuat panduan...</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 9E. AUDIT LOG LINTAS MODUL ================= -->
+      <section id="audit-log" class="admin-section">
+        <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2 text-xs font-semibold text-primary uppercase tracking-wider mb-1">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">history</span>
+              <span>Sistem &amp; Pengaturan</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">Audit Log Aktivitas</h1>
+            <p class="text-sm text-secondary mt-1">Rekam jejak tindakan penting administrator lintas modul untuk keamanan dan transparansi.</p>
+          </div>
+          <button type="button" id="btn-muat-ulang-audit" class="adm-btn-secondary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
+            <span>Muat Ulang</span>
+          </button>
+        </div>
+
+        <div id="banner-audit-migrasi" class="adm-notice mb-4" hidden role="status">
+          <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">info</span>
+          <div>Audit Log lintas modul aktif setelah <code>sql/migrasi_tahap33_admin_rbac_chat_handbook.sql</code> dijalankan di Supabase SQL Editor.</div>
+        </div>
+
+        <div class="bg-surface-container-lowest rounded-2xl border border-surface-container overflow-hidden shadow-sm">
+          <div class="p-4 bg-surface-container-low border-b border-surface-container flex flex-wrap items-center justify-between gap-3">
+            <select id="filter-audit-modul" aria-label="Filter modul audit log" class="px-3.5 py-2 rounded-xl bg-surface-container-lowest border border-surface-container text-xs font-semibold text-on-surface min-h-[44px]">
+              <option value="semua">Semua Modul</option>
+              <option value="admin">Hak Akses</option>
+              <option value="berita">Berita</option>
+              <option value="kegiatan">Kegiatan</option>
+              <option value="pengumuman">Pengumuman</option>
+              <option value="chat">Chat Admin</option>
+              <option value="handbook">Handbook</option>
+              <option value="sistem">Sistem</option>
+            </select>
+            <input type="search" id="cari-audit-log" placeholder="Cari pelaku, aksi, atau ringkasan..." aria-label="Cari audit log" class="w-full sm:w-72 px-3.5 py-2 rounded-xl bg-surface-container-lowest border border-surface-container text-xs text-on-surface min-h-[44px]">
+          </div>
+          <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabel audit log aktivitas admin">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-surface-container-low border-b border-surface-container text-[11px] font-semibold text-secondary uppercase tracking-wider">
+                  <th scope="col" class="py-3 px-4">Waktu</th>
+                  <th scope="col" class="py-3 px-4">Modul</th>
+                  <th scope="col" class="py-3 px-4">Admin</th>
+                  <th scope="col" class="py-3 px-4">Ringkasan Aktivitas</th>
+                </tr>
+              </thead>
+              <tbody id="tabel-audit-log" class="divide-y divide-surface-container text-on-surface" aria-live="polite">
+                <tr><td colspan="4" class="py-6 px-4 text-center text-secondary text-xs">Memuat riwayat aktivitas...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 9F. DIAGNOSTIK SISTEM ================= -->
+      <section id="diagnostik-sistem" class="admin-section">
+        <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2 text-xs font-semibold text-primary uppercase tracking-wider mb-1">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">monitoring</span>
+              <span>Sistem &amp; Pengaturan</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">Diagnostik Sistem</h1>
+            <p class="text-sm text-secondary mt-1">Pemeriksaan cepat kesiapan tabel Supabase untuk seluruh fitur administrasi tahap terbaru.</p>
+          </div>
+          <button type="button" id="btn-cek-diagnostik" class="adm-btn-primary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sync</span>
+            <span>Cek Ulang Status</span>
+          </button>
+        </div>
+
+        <div id="ringkasan-diagnostik-sistem" class="adm-notice mb-5" role="status">
+          <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">hourglass_top</span>
+          <div>Menunggu pemeriksaan koneksi database...</div>
+        </div>
+
+        <div id="grid-diagnostik-tabel" class="adm-diag-grid mb-6"></div>
+
+        <div class="bg-surface-container-lowest rounded-2xl p-6 border border-surface-container shadow-sm">
+          <h2 class="text-base font-bold text-on-surface mb-2">Cara Mengaktifkan Fitur Database Tahap 33</h2>
+          <ol class="text-sm text-secondary space-y-1.5 pl-5 list-decimal m-0">
+            <li>Buka dashboard proyek Supabase HIMPALUBI &rarr; menu <strong>SQL Editor</strong>.</li>
+            <li>Salin isi file <code>sql/migrasi_tahap33_admin_rbac_chat_handbook.sql</code> dari repository lalu jalankan (<strong>Run</strong>).</li>
+            <li>Kembali ke halaman ini dan klik <strong>Cek Ulang Status</strong> untuk memastikan seluruh 6 tabel berstatus aktif.</li>
+          </ol>
+        </div>
+      </section>
+
       <!-- ================= 10. KELOLA ADMIN (Slot Dinamis Khusus Admin Utama) ================= -->
       <div id="kelola-admin-slot"></div>
 
@@ -2864,12 +3179,21 @@
   <script src="../js/vendor/xlsx.full.min.js?v=0.20.3"></script>
   <script src="https://cdn.jsdelivr.net/npm/html-docx-js@0.3.1/dist/html-docx.js" integrity="sha384-TtrQp5nveof/QP1+f/OLiEHL3GuOIRyl3IfsGxu5X45VO2vHeT4HRNmQuTR3Ea3w" crossorigin="anonymous"></script>
   <script src="../js/supabaseClient.js?v=5.3"></script>
-  <script src="../js/himpalubi-helpers.js?v=2.0"></script>
+  <script src="../js/himpalubi-helpers.js?v=2.1"></script>
   <script src="../js/public.js?v=8.0"></script>
   <script src="../js/admin-export.js?v=1.0"></script>
-  <script src="../js/admin.js?v=9.0"></script>
+  <script src="../js/admin-audit.js?v=1.0"></script>
+  <script src="../js/admin-rbac.js?v=1.0"></script>
+  <script src="../js/admin-notifications.js?v=1.0"></script>
+  <script src="../js/admin-search.js?v=1.0"></script>
+  <script src="../js/admin-announcements.js?v=1.0"></script>
+  <script src="../js/admin-chat.js?v=1.0"></script>
+  <script src="../js/admin-handbook.js?v=1.0"></script>
+  <script src="../js/admin.js?v=10.0"></script>
   <script src="../js/rekrutmen.js?v=3.2"></script>
-  <script src="../js/admin-rekrutmen.js?v=3.2"></script>
+  <script src="../js/admin-rekrutmen.js?v=4.0"></script>
+  <script src="../js/admin-studio.js?v=1.0"></script>
+  <script src="../js/admin-guided.js?v=1.0"></script>
   <script>
     (async () => {
       try { pasangToolbarTebalSemua(); } catch (e) { console.error(e); }
@@ -2901,6 +3225,34 @@
       } catch (err) {
         console.warn("Slot kelola admin:", err);
       }
+
+      // 2. Inisialisasi modul Admin Tahap 3-9 (RBAC, Notifikasi, Pencarian, Pengumuman, Chat, Handbook, Audit)
+      try {
+        if (window.HimpalubiRbac) await window.HimpalubiRbac.muatProfilRbac();
+      } catch (err) { console.warn("Modul RBAC:", err); }
+      try {
+        if (window.HimpalubiAudit) window.HimpalubiAudit.inisialisasi();
+      } catch (err) { console.warn("Modul Audit:", err); }
+      try {
+        if (window.HimpalubiNotifications) await window.HimpalubiNotifications.inisialisasi();
+      } catch (err) { console.warn("Modul Notifikasi:", err); }
+      try {
+        if (window.HimpalubiSearch) window.HimpalubiSearch.inisialisasi();
+      } catch (err) { console.warn("Modul Pencarian:", err); }
+      try {
+        if (window.HimpalubiAnnouncements) await window.HimpalubiAnnouncements.inisialisasi();
+      } catch (err) { console.warn("Modul Pengumuman Internal:", err); }
+      try {
+        if (window.HimpalubiChat) await window.HimpalubiChat.inisialisasi();
+      } catch (err) { console.warn("Modul Chat:", err); }
+      try {
+        if (window.HimpalubiHandbook) await window.HimpalubiHandbook.inisialisasi();
+      } catch (err) { console.warn("Modul Handbook:", err); }
+      try {
+        if (window.HimpalubiRbac && document.getElementById("panel-matriks-rbac")) {
+          await window.HimpalubiRbac.renderPanelMatriksRbac();
+        }
+      } catch (err) { console.warn("Matriks RBAC:", err); }
 
       const elBeritaTanggal = document.getElementById("form-berita")?.tanggal;
       if (elBeritaTanggal) elBeritaTanggal.valueAsDate = new Date();
@@ -2988,6 +3340,14 @@
         muatFormPengaturanOprec();
         pasangFormPengaturanOprec("form-pengaturan-oprec");
       } catch (e) { console.error(e); }
+
+      try {
+        if (window.HimpalubiStudio) window.HimpalubiStudio.inisialisasi();
+      } catch (e) { console.warn("Studio Admin 2.0:", e); }
+
+      try {
+        if (window.HimpalubiGuided) window.HimpalubiGuided.inisialisasi();
+      } catch (e) { console.warn("Guided Admin 2.1:", e); }
     })();
   </script>
 <script>

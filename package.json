@@ -12,5 +12,8 @@
   },
   "dependencies": {
     "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "pptxgenjs": "^4.0.1"
   }
 }

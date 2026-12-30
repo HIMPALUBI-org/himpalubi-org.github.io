@@ -1452,6 +1452,8 @@ async function renderKelolaAdminJikaUtama() {
           </div>
         </div>
 
+        <div id="panel-matriks-rbac" class="mb-6"></div>
+
         <div class="bg-surface-container-lowest rounded-2xl border border-surface-container overflow-hidden shadow-sm">
           <div class="p-4 bg-surface-container-low border-b border-surface-container">
             <h3 class="text-sm font-bold text-on-surface">Riwayat Aktivitas Reset Sandi</h3>
@@ -1478,6 +1480,9 @@ async function renderKelolaAdminJikaUtama() {
     muatUndanganAdmin();
     muatDaftarAdminAktifUtama();
     muatRiwayatResetSandi();
+    if (window.HimpalubiRbac && typeof window.HimpalubiRbac.renderPanelMatriksRbac === "function") {
+      void window.HimpalubiRbac.renderPanelMatriksRbac();
+    }
 
     // Pasang ulang handler navigasi agar mencakup menu dinamis admin utama
     pasangNavigasiTab();
@@ -3254,7 +3259,7 @@ async function muatKomponenAdmin() {
 
   if (sidebarSlot && !sidebarSlot.hasChildNodes()) {
     try {
-      const res = await fetch("partials/sidebar.html?v=9.0");
+      const res = await fetch("partials/sidebar.html?v=10.0");
       if (res.ok) {
         sidebarSlot.innerHTML = await res.text();
       } else {
@@ -3267,7 +3272,7 @@ async function muatKomponenAdmin() {
 
   if (navbarSlot && !navbarSlot.hasChildNodes()) {
     try {
-      const res = await fetch("partials/navbar.html?v=8.0");
+      const res = await fetch("partials/navbar.html?v=10.0");
       if (res.ok) {
         navbarSlot.innerHTML = await res.text();
       } else {
@@ -3315,7 +3320,12 @@ const judulSeksiAdmin = {
   "kelola-mitra": "Direktori & Lokasi",
   "kelola-lomba": "Info Lomba",
   "kelola-pengaturan": "Pengaturan Umum Website",
-  "kelola-admin": "Kelola Hak Akses Admin"
+  "kelola-admin": "Kelola Hak Akses Admin",
+  "chat-admin": "Chat Antar-Admin",
+  "pengumuman-internal": "Pengumuman Internal",
+  "handbook-admin": "Admin Handbook (14 Bab)",
+  "audit-log": "Audit Log Aktivitas",
+  "diagnostik-sistem": "Diagnostik Sistem"
 };
 
 function aktifkanSubTabDalamSeksi(sectionEl, tabTargetId) {
@@ -3354,6 +3364,11 @@ function cariGrupSidebarUntukBagian(idBagian) {
     "kelola-testimoni": "konten",
     "kelola-pengaturan": "sistem",
     "kelola-admin": "sistem",
+    "audit-log": "sistem",
+    "diagnostik-sistem": "sistem",
+    "chat-admin": "komunikasi",
+    "pengumuman-internal": "komunikasi",
+    "handbook-admin": "panduan",
   };
   return peta[idBagian] || null;
 }
@@ -3486,6 +3501,16 @@ function tampilkanBagianAdmin(idBagian, tabTargetId) {
     void window.muatTabelKepanitiaan();
   } else if (idBagian === "ringkasan" && typeof window.muatRingkasanPendaftaranGabungan === "function") {
     void window.muatRingkasanPendaftaranGabungan();
+  } else if (idBagian === "chat-admin" && window.HimpalubiChat) {
+    void window.HimpalubiChat.muatUlang();
+  } else if (idBagian === "pengumuman-internal" && window.HimpalubiAnnouncements) {
+    void window.HimpalubiAnnouncements.muatUlang();
+  } else if (idBagian === "handbook-admin" && window.HimpalubiHandbook) {
+    void window.HimpalubiHandbook.muatUlang();
+  } else if (idBagian === "audit-log" && window.HimpalubiAudit) {
+    void window.HimpalubiAudit.muatAuditLog();
+  } else if (idBagian === "diagnostik-sistem" && window.HimpalubiAudit) {
+    void window.HimpalubiAudit.jalankanDiagnostikSistem();
   }
   tutupDrawerMobile();
 }
@@ -3812,6 +3837,15 @@ const KONTEN_CONFIG = {
   Kegiatan: { formId: "form-kegiatan", judulFormId: "judul-form-kegiatan", tabelElId: "tabel-kegiatan", labelTambah: "Tambah Kegiatan Baru", labelEdit: "Edit Kegiatan", fotoInputId: "foto_url-kegiatan", fotoPreviewId: "preview-foto_url-kegiatan" },
 };
 
+function badgeStatusPublikasi(status) {
+  if (!status || status === "dipublikasikan") return `<span class="adm-pill adm-pill--success mt-1">Dipublikasikan</span>`;
+  if (status === "draft") return `<span class="adm-pill adm-pill--neutral mt-1">Draft</span>`;
+  if (status === "menunggu_persetujuan") return `<span class="adm-pill adm-pill--warning mt-1">Menunggu Review</span>`;
+  if (status === "terjadwal") return `<span class="adm-pill adm-pill--info mt-1">Terjadwal</span>`;
+  if (status === "diarsipkan") return `<span class="adm-pill adm-pill--neutral mt-1">Diarsipkan</span>`;
+  return "";
+}
+
 async function muatTabelKonten(kategori, tabelElId, page) {
   const el = document.getElementById(tabelElId);
   if (!el) return;
@@ -3836,6 +3870,7 @@ async function muatTabelKonten(kategori, tabelElId, page) {
     <tr class="hover:bg-surface-container-low/70 transition-colors border-b border-surface-container/60 last:border-b-0">
       <td class="py-3.5 px-4 font-semibold text-on-surface">
         <div class="line-clamp-2 max-w-md">${escapeHtml(b.judul)}</div>
+        ${badgeStatusPublikasi(b.status_publikasi)}
       </td>
       <td class="py-3.5 px-4 text-secondary text-xs whitespace-nowrap">${formatTanggal(b.tanggal)}</td>
       <td class="py-3.5 px-4 text-secondary text-xs">${escapeHtml(b.penulis || "-")}</td>
@@ -3868,6 +3903,8 @@ function resetFormKonten(kategori) {
     sinkronkanEditorDariTextarea(form.isi);
   }
   if (form.tanggal) form.tanggal.valueAsDate = new Date();
+  if (form.status_publikasi) form.status_publikasi.value = "dipublikasikan";
+  if (form.catatan_review) form.catatan_review.value = "";
   delete form.dataset.editId;
   delete form.dataset.fotoLama;
   delete form.dataset.jenisLama;
@@ -3933,11 +3970,29 @@ function pasangFormKonten(formId, kategori) {
       if (form.jenis_kegiatan.value) payload.jenis_kegiatan = form.jenis_kegiatan.value;
       else if (id && form.dataset.jenisLama) payload.jenis_kegiatan = null;
     }
-    const query = id
+    // Status publikasi & catatan review (Tahap 33): kirim jika dipilih/diedit,
+    // dan fallback otomatis bila kolom migrasi tahap 33 belum dijalankan.
+    const statusPublikasiDipilih = form.status_publikasi ? form.status_publikasi.value : "";
+    const catatanReviewDipilih = form.catatan_review ? form.catatan_review.value.trim() : "";
+    if (statusPublikasiDipilih && (statusPublikasiDipilih !== "dipublikasikan" || id || catatanReviewDipilih)) {
+      payload.status_publikasi = statusPublikasiDipilih;
+      if (catatanReviewDipilih) payload.catatan_review = catatanReviewDipilih;
+    }
+
+    let query = id
       ? supabaseClient.from("berita").update(payload).eq("id", id)
       : supabaseClient.from("berita").insert(payload);
 
-    const { error } = await query;
+    let { error } = await query;
+    if (error && /status_publikasi|catatan_review/.test(error.message || "")) {
+      delete payload.status_publikasi;
+      delete payload.catatan_review;
+      const retry = await (id
+        ? supabaseClient.from("berita").update(payload).eq("id", id)
+        : supabaseClient.from("berita").insert(payload));
+      error = retry.error;
+    }
+
     tombolSimpan.disabled = false;
     tombolSimpan.textContent = "Simpan " + kategori;
     if (error) {
@@ -3949,6 +4004,24 @@ function pasangFormKonten(formId, kategori) {
 
     const fotoLama = form.dataset.fotoLama;
     if (fotoLama && fotoLama !== fotoUrl) hapusFotoDariStorage(fotoLama);
+
+    if (window.HimpalubiAudit) {
+      void window.HimpalubiAudit.catatAktivitas(
+        kategori.toLowerCase(),
+        id ? "ubah_konten" : "tambah_konten",
+        `${id ? "Memperbarui" : "Menambahkan"} ${kategori.toLowerCase()}: ${payload.judul}`,
+        id || null,
+        { status_publikasi: statusPublikasiDipilih || "dipublikasikan" }
+      );
+    }
+    if (statusPublikasiDipilih === "menunggu_persetujuan" && window.HimpalubiNotifications) {
+      void window.HimpalubiNotifications.buatNotifikasi(
+        "konten",
+        `${kategori} Menunggu Review`,
+        payload.judul,
+        "kelola-konten"
+      );
+    }
 
     tampilkanToast(id ? "Perubahan berhasil disimpan." : "Data baru berhasil ditambahkan.", "sukses");
     resetFormKonten(kategori);
@@ -3970,6 +4043,12 @@ async function editKonten(id, kategori) {
   if (form.jenis_kegiatan) {
     form.jenis_kegiatan.value = data.jenis_kegiatan || "";
     form.dataset.jenisLama = data.jenis_kegiatan || "";
+  }
+  if (form.status_publikasi) {
+    form.status_publikasi.value = data.status_publikasi || "dipublikasikan";
+  }
+  if (form.catatan_review) {
+    form.catatan_review.value = data.catatan_review || "";
   }
   const fileInput = document.getElementById(cfg.fotoInputId);
   if (fileInput) fileInput.value = "";
