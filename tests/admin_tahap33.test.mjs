@@ -856,4 +856,13 @@ test("Tahap 36: panduan ukuran foto berita, metadata fit/focusX/focusY, editor c
   assert.match(styleCss, /\.artikel-foto__frame\.is-portrait\s*\{/);
   assert.match(styleCss, /\.artikel-foto__backdrop\s*\{/);
   assert.match(styleCss, /\.artikel-foto__frame img\.artikel-foto__main\.is-contain\s*\{/);
+
+  // Keamanan repo publik (.gitignore) & perbaikan RLS komentar anonim
+  const gitignore = read(".gitignore");
+  assert.match(gitignore, /^firebase-applet-config\.json$/m);
+  const migrasi35 = read("sql/migrasi_tahap35_interaksi_konten.sql");
+  const hotfix35 = read("sql/perbaikan_rls_komentar_tahap35.sql");
+  assert.match(migrasi35, /Admin boleh baca semua komentar/);
+  assert.doesNotMatch(migrasi35, /to anon, authenticated\s+using \([^;]*admin_users/i);
+  assert.match(hotfix35, /grant select on public\.konten_komentar to anon, authenticated;/i);
 });

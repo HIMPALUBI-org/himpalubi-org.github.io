@@ -152,7 +152,7 @@
   async function pastikanFirebaseSiap() {
     if (fbAuth && fbMod) return true;
     const res = await fetch("../firebase-applet-config.json", { cache: "no-store" });
-    if (!res.ok) throw new Error("Konfigurasi autentikasi Google belum tersedia.");
+    if (!res.ok) throw new Error("Integrasi login Google Sheets belum aktif di hosting ini. Pastikan konfigurasi OAuth sudah diatur oleh Admin Utama.");
     const cfg = await res.json();
     const appMod = await import("https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js");
     const authMod = await import("https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js");

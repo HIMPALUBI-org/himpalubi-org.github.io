@@ -1,0 +1,13 @@
+# Konfigurasi lokal & kredensial (jangan di-commit ke repositori publik)
+firebase-applet-config.json
+.env
+.env.local
+.env.*.local
+
+# Dependensi & hasil build
+node_modules/
+_site/
+
+# File sementara pengujian browser
+.playwright-cli/
+.pw-verify/

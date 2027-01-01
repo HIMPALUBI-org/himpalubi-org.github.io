@@ -57,13 +57,23 @@ drop policy if exists "Publik boleh baca komentar disetujui" on public.konten_ko
 create policy "Publik boleh baca komentar disetujui"
   on public.konten_komentar for select
   to anon, authenticated
-  using (disetujui = true or exists (select 1 from public.admin_users where id = auth.uid()));
+  using (disetujui = true);
+
+drop policy if exists "Admin boleh baca semua komentar" on public.konten_komentar;
+create policy "Admin boleh baca semua komentar"
+  on public.konten_komentar for select
+  to authenticated
+  using (exists (select 1 from public.admin_users where id = auth.uid()));
 
 drop policy if exists "Admin boleh hapus komentar" on public.konten_komentar;
 create policy "Admin boleh hapus komentar"
   on public.konten_komentar for delete
   to authenticated
   using (exists (select 1 from public.admin_users where id = auth.uid()));
+
+grant select on public.konten_komentar to anon, authenticated;
+grant delete on public.konten_komentar to authenticated;
+grant select on public.konten_reaksi to authenticated;
 
 -- Ambil ringkasan jumlah like, dislike, komentar, dan reaksi aktif pengunjung
 create or replace function public.ambil_ringkasan_interaksi(

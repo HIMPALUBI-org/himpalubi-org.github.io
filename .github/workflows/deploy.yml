@@ -39,6 +39,13 @@ jobs:
           # Boleh kosong: skrip membaca js/supabaseClient.js bila rahasia ini belum dibuat.
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      - name: Pasang konfigurasi web Firebase bila tersedia
+        env:
+          FIREBASE_WEB_CONFIG_JSON: ${{ secrets.FIREBASE_WEB_CONFIG_JSON }}
+        run: |
+          if [ -n "${FIREBASE_WEB_CONFIG_JSON:-}" ]; then
+            printf '%s\n' "$FIREBASE_WEB_CONFIG_JSON" > _site/firebase-applet-config.json
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
