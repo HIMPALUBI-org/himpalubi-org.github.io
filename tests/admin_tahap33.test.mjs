@@ -694,8 +694,8 @@ test("Galeri modern (judul selalu tampil) & multi-foto berita (urutan + posisi a
   assert.match(galeriHtml, /id="galeri-filter-grup"/);
   assert.match(galeriHtml, /id="galeri-cari"/);
   assert.match(galeriHtml, /css\/style\.css\?v=8\.(?:[5-9]|\d{2,})/);
-  assert.match(galeriHtml, /js\/himpalubi-helpers\.js\?v=2\.2/);
-  assert.match(galeriHtml, /js\/public\.js\?v=8\.1/);
+  assert.match(galeriHtml, /js\/himpalubi-helpers\.js\?v=2\.(?:[2-9]|\d{2,})/);
+  assert.match(galeriHtml, /js\/public\.js\?v=8\.(?:[1-9]|\d{2,})/);
   assert.match(styleCss, /\.gal-card__title\s*\{/);
   assert.match(styleCss, /\.gal-card--featured/);
   assert.match(styleCss, /\.gal-card__img\.is-contain/);
@@ -710,8 +710,8 @@ test("Galeri modern (judul selalu tampil) & multi-foto berita (urutan + posisi a
   assert.match(adminHtml, /id="berita-media-manager"/);
   assert.match(adminHtml, /id="foto_url"[^>]*multiple/);
   assert.match(adminHtml, /id="berita-foto-list"/);
-  assert.match(adminHtml, /admin\.css\?v=4\.7/);
-  assert.match(adminHtml, /admin\.js\?v=10\.4/);
+  assert.match(adminHtml, /admin\.css\?v=4\.(?:[7-9]|\d{2,})/);
+  assert.match(adminHtml, /admin\.js\?v=10\.(?:[4-9]|\d{2,})/);
   assert.match(adminJs, /data-media-order/);
   assert.match(adminJs, /data-media-pos/);
   assert.match(adminJs, /data-media-up/);
@@ -735,9 +735,125 @@ test("Drawer navigasi mobile/tablet tidak terjepit, bebas duplikasi tombol, dan 
   assert.match(styleCss, /@media\s*\(min-width:\s*640px\)\s*\{\s*\.nav-capsule__mobile-actions\s+\.lang-switch--mobile\s*\{\s*display:\s*none;/);
   assert.match(a11yCss, /body\.nav-drawer-open\s+\.a11y-fab-wrap/);
   assert.match(componentsJs, /nav-drawer-open/);
-  assert.match(galeriHtml, /css\/style\.css\?v=8\.6/);
+  assert.match(galeriHtml, /css\/style\.css\?v=8\.(?:[6-9]|\d{2,})/);
   assert.match(galeriHtml, /css\/accessibility\.css\?v=1\.1/);
   assert.match(galeriHtml, /js\/components\.js\?v=6\.7/);
 });
 
+test("Tahap 35: Like/Dislike/Komentar/Unduh berita & galeri, hapus share FB/IG/TikTok, dan dropdown penulis divisi", () => {
+  const sql = read("sql/migrasi_tahap35_interaksi_konten.sql");
+  const rollback = read("sql/rollback_tahap35_interaksi_konten.sql");
+  const publicJs = read("js/public.js");
+  const styleCss = read("css/style.css");
+  const adminHtml = read("admin/dashboard.html");
+  const adminJs = read("js/admin.js");
+  const langJs = read("js/lang-switcher.js");
 
+  // SQL migrasi & rollback aman
+  assert.doesNotMatch(sql, /\bDROP\s+TABLE\b/i);
+  assert.match(sql, /public\.konten_reaksi/);
+  assert.match(sql, /public\.konten_komentar/);
+  assert.match(sql, /ENABLE\s+ROW\s+LEVEL\s+SECURITY/i);
+  assert.match(sql, /ambil_ringkasan_interaksi/);
+  assert.match(sql, /ubah_reaksi_konten/);
+  assert.match(sql, /kirim_komentar_konten/);
+  assert.match(rollback, /konten_komentar/);
+
+  // Share bar bersih dari Facebook, Instagram, TikTok
+  assert.doesNotMatch(publicJs, /shareLinks\.facebook/);
+  assert.doesNotMatch(publicJs, /shareLinks\.instagram/);
+  assert.doesNotMatch(publicJs, /shareLinks\.tiktok/);
+  assert.match(publicJs, /shareLinks\.whatsapp/);
+  assert.match(publicJs, /shareLinks\.twitter/);
+
+  // Like, Dislike, Komentar, Unduh di berita, galeri, dan lightbox
+  for (const sym of [
+    "interaksi-bar",
+    "komentar-box",
+    "bukaModalKomentarGaleri",
+    "unduhFotoLangsung",
+    "unduhArtikelBerita",
+    "lb-download",
+    "gal-card__actions",
+  ]) {
+    assert.match(publicJs, new RegExp(sym), `js/public.js wajib memiliki ${sym}`);
+  }
+  assert.match(styleCss, /\.interaksi-bar\s*\{/);
+  assert.match(styleCss, /\.komentar-modal\s*\{/);
+  assert.match(styleCss, /\.gal-card__actions\s*\{/);
+  assert.match(styleCss, /\.lb-download\s*\{/);
+
+  // Dropdown Penulis / Redaksi berbasis divisi di admin
+  assert.match(adminHtml, /<select[^>]*id="penulis"/);
+  assert.match(adminHtml, /id="penulis-manual"/);
+  assert.match(adminJs, /muatOpsiPenulisBerita/);
+  assert.match(adminJs, /ambilNilaiPenulisForm/);
+
+  // Terjemahan EN untuk label interaksi baru
+  assert.match(langJs, /"Suka":\s*"Like"/);
+  assert.match(langJs, /"Tidak Suka":\s*"Dislike"/);
+  assert.match(langJs, /"Unduh Foto":\s*"Download Photo"/);
+  assert.match(langJs, /"Kirim Komentar":\s*"Post Comment"/);
+});
+
+test("Tahap 36: panduan ukuran foto berita, metadata fit/focusX/focusY, editor crop & frame portrait buram", async () => {
+  const vm = await import("node:vm");
+  const helpersSrc = read("js/himpalubi-helpers.js");
+  const adminHtml = read("admin/dashboard.html");
+  const adminJs = read("js/admin.js");
+  const adminCss = read("css/admin.css");
+  const publicJs = read("js/public.js");
+  const styleCss = read("css/style.css");
+
+  const sb = { window: {}, globalThis: {} };
+  sb.window = sb;
+  sb.globalThis = sb;
+  vm.runInNewContext(helpersSrc, sb);
+  const H = sb.HimpalubiHelpers;
+
+  // Single photo with fit/focusX/focusY must keep HIMPALUBI_FOTO tag so framing survives reload
+  const single = H.susunIsiDenganMediaBerita("Berita singkat.", [
+    { url: "https://example.com/kolase.jpg", posisi: "atas", caption: "Kolase", fit: "cover", focusX: 50, focusY: 12 },
+  ]);
+  assert.match(single.isiFinal, /\[\[HIMPALUBI_FOTO:/);
+  const extracted = H.ekstrakMediaBerita(single.isiFinal, single.fotoUtamaUrl);
+  assert.equal(extracted.fotoList[0].fit, "cover");
+  assert.equal(extracted.fotoList[0].focusX, 50);
+  assert.equal(extracted.fotoList[0].focusY, 12);
+
+  // Clamp & sanitize invalid fit/focus values
+  const clamped = H.normalisasiListFotoBerita([
+    { url: "https://example.com/a.jpg", fit: "hack", focusX: -20, focusY: 180 },
+    { url: "https://example.com/b.jpg", fit: "contain", focusX: 42.6, focusY: 88.2 },
+  ]);
+  assert.equal(clamped[0].fit, undefined);
+  assert.equal(clamped[0].focusX, 0);
+  assert.equal(clamped[0].focusY, 100);
+  assert.equal(clamped[1].fit, "contain");
+  assert.equal(clamped[1].focusX, 43);
+  assert.equal(clamped[1].focusY, 88);
+
+  // Admin size guide & crop modal
+  assert.match(adminHtml, /adm-media-guide/);
+  assert.match(adminHtml, /1200\s*&times;\s*675\s*px\s*\(16:9\)/);
+  assert.match(adminHtml, /1200\s*&times;\s*900\s*px\s*\(4:3\)/);
+  assert.match(adminHtml, /admin\.css\?v=4\.(?:[8-9]|\d{2,})/);
+  assert.match(adminHtml, /admin\.js\?v=10\.(?:[6-9]|\d{2,})/);
+  assert.match(adminJs, /data-media-crop/);
+  assert.match(adminJs, /data-media-dim/);
+  assert.match(adminJs, /data-media-warn/);
+  assert.match(adminJs, /function bukaModalCropFotoBerita/);
+  assert.match(adminJs, /PRESET_CROP_BERITA/);
+  assert.match(adminJs, /setPointerCapture/);
+  assert.match(adminCss, /\.adm-media-guide\s*\{/);
+  assert.match(adminCss, /\.adm-crop-overlay\s*\{/);
+  assert.match(adminCss, /\.adm-crop-viewport\s*\{/);
+
+  // Public detail page blurred portrait backdrop & framing
+  assert.match(publicJs, /hitungAtributGayaFoto/);
+  assert.match(publicJs, /artikel-foto__backdrop/);
+  assert.match(publicJs, /is-portrait/);
+  assert.match(styleCss, /\.artikel-foto__frame\.is-portrait\s*\{/);
+  assert.match(styleCss, /\.artikel-foto__backdrop\s*\{/);
+  assert.match(styleCss, /\.artikel-foto__frame img\.artikel-foto__main\.is-contain\s*\{/);
+});

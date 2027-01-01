@@ -4107,7 +4107,7 @@ let _beritaFotoCounter = 0;
 
 function bersihkanBlobFotoBerita() {
   _beritaFotoItems.forEach((item) => {
-    if (item && item.isNew && item.previewUrl) {
+    if (item && item.isNew && item.previewUrl && item.previewUrl.startsWith("blob:")) {
       try { URL.revokeObjectURL(item.previewUrl); } catch (_) {}
     }
   });
@@ -4120,6 +4120,19 @@ function resetBeritaFotoManager() {
   renderBeritaFotoManager();
 }
 
+function normalisasiMetaBingkaiFoto(f) {
+  const fitSah = new Set(["cover", "contain", "auto"]);
+  const fitRaw = String((f && f.fit) || "").trim().toLowerCase();
+  const fit = fitSah.has(fitRaw) ? fitRaw : "";
+  const fx = f && f.focusX !== undefined && f.focusX !== null && f.focusX !== "" && Number.isFinite(Number(f.focusX))
+    ? Math.max(0, Math.min(100, Math.round(Number(f.focusX))))
+    : null;
+  const fy = f && f.focusY !== undefined && f.focusY !== null && f.focusY !== "" && Number.isFinite(Number(f.focusY))
+    ? Math.max(0, Math.min(100, Math.round(Number(f.focusY))))
+    : null;
+  return { fit, focusX: fx, focusY: fy };
+}
+
 function muatBeritaFotoDariData(isiRaw, fotoUtamaUrl) {
   bersihkanBlobFotoBerita();
   const parsed = (window.HimpalubiHelpers && typeof window.HimpalubiHelpers.ekstrakMediaBerita === "function")
@@ -4128,16 +4141,22 @@ function muatBeritaFotoDariData(isiRaw, fotoUtamaUrl) {
         teksBersih: String(isiRaw || ""),
         fotoList: fotoUtamaUrl ? [{ url: fotoUtamaUrl, caption: "", posisi: "atas", urutan: 1 }] : [],
       };
-  _beritaFotoItems = (parsed.fotoList || []).map((f, idx) => ({
-    id: `old-${++_beritaFotoCounter}`,
-    url: f.url,
-    file: null,
-    previewUrl: f.url,
-    caption: f.caption || "",
-    posisi: f.posisi || "atas",
-    urutan: idx + 1,
-    isNew: false,
-  }));
+  _beritaFotoItems = (parsed.fotoList || []).map((f, idx) => {
+    const meta = normalisasiMetaBingkaiFoto(f);
+    return {
+      id: `old-${++_beritaFotoCounter}`,
+      url: f.url,
+      file: null,
+      previewUrl: f.url,
+      caption: f.caption || "",
+      posisi: f.posisi || "atas",
+      fit: meta.fit,
+      focusX: meta.focusX,
+      focusY: meta.focusY,
+      urutan: idx + 1,
+      isNew: false,
+    };
+  });
   _beritaFotoLamaSemua = _beritaFotoItems.map((f) => f.url).filter(Boolean);
   renderBeritaFotoManager();
   return parsed.teksBersih || "";
@@ -4162,6 +4181,9 @@ function tambahFileBeritaFoto(files) {
       previewUrl: URL.createObjectURL(file),
       caption: "",
       posisi: posisiDefault,
+      fit: "",
+      focusX: null,
+      focusY: null,
       urutan: idxTotal + 1,
       isNew: true,
     });
@@ -4170,7 +4192,7 @@ function tambahFileBeritaFoto(files) {
   if (ditolak > 0) {
     tampilkanToast(`${ditolak} file dilewati (harus JPG/PNG/WebP/GIF/AVIF maksimal 5 MB).`, "gagal");
   } else if (ditambah > 0) {
-    tampilkanToast(`${ditambah} foto ditambahkan. Anda bisa mengatur nomor urutan dan posisinya.`, "sukses");
+    tampilkanToast(`${ditambah} foto ditambahkan. Anda bisa mengatur urutan, posisi, dan crop bingkai.`, "sukses");
   }
   renderBeritaFotoManager();
 }
@@ -4190,7 +4212,7 @@ function geserBeritaFoto(idx, targetIdx) {
 function hapusBeritaFotoItem(idx) {
   const item = _beritaFotoItems[idx];
   if (!item) return;
-  if (item.isNew && item.previewUrl) {
+  if (item.isNew && item.previewUrl && item.previewUrl.startsWith("blob:")) {
     try { URL.revokeObjectURL(item.previewUrl); } catch (_) {}
   }
   _beritaFotoItems.splice(idx, 1);
@@ -4202,6 +4224,23 @@ function labelPosisiBeritaFoto(pos) {
   if (pos === "tengah") return "Tengah Artikel";
   if (pos === "bawah") return "Bawah Artikel";
   return "Atas (Sampul)";
+}
+
+function gayaThumbFotoBerita(item) {
+  const fit = item.fit === "contain" ? "contain" : "cover";
+  const fx = item.focusX !== null && item.focusX !== undefined ? item.focusX : 50;
+  const fy = item.focusY !== null && item.focusY !== undefined ? item.focusY : 50;
+  return `object-fit:${fit};object-position:${fx}% ${fy}%;`;
+}
+
+function labelModeBingkaiFoto(item) {
+  if (item.fit === "contain") return "Mode Utuh (Tanpa Potong)";
+  if (item.fit === "cover" && (item.focusX !== null || item.focusY !== null)) {
+    const fx = item.focusX !== null ? item.focusX : 50;
+    const fy = item.focusY !== null ? item.focusY : 50;
+    return `Fokus ${fx}%, ${fy}%`;
+  }
+  return "";
 }
 
 function renderBeritaFotoManager() {
@@ -4220,12 +4259,20 @@ function renderBeritaFotoManager() {
       `<option value="${n}"${n === idx ? " selected" : ""}>Nomor ${n + 1}</option>`
     ).join("");
     const isCover = idx === idxCover;
+    const labelMode = labelModeBingkaiFoto(item);
     return `
       <div class="adm-media-card" data-media-idx="${idx}">
-        <div class="adm-media-card__thumb-wrap">
-          <img src="${escapeHtml(item.previewUrl)}" alt="Pratinjau foto ${idx + 1}" class="adm-media-card__thumb">
-          <span class="adm-media-card__num">#${idx + 1}</span>
-          ${isCover ? `<span class="adm-media-card__cover">Sampul</span>` : ""}
+        <div class="adm-media-card__preview-col">
+          <div class="adm-media-card__thumb-wrap${item.fit === "contain" ? " is-contain" : ""}">
+            <img src="${escapeHtml(item.previewUrl)}" alt="Pratinjau foto ${idx + 1}" class="adm-media-card__thumb" style="${gayaThumbFotoBerita(item)}" data-media-thumb="${idx}">
+            <span class="adm-media-card__num">#${idx + 1}</span>
+            ${isCover ? `<span class="adm-media-card__cover">Sampul</span>` : ""}
+          </div>
+          <div class="adm-media-card__thumb-meta">
+            <span class="adm-media-card__dim" data-media-dim="${idx}">Membaca ukuran...</span>
+            ${labelMode ? `<span class="adm-media-card__fit-tag">${escapeHtml(labelMode)}</span>` : ""}
+            <span class="adm-media-card__warn hidden" data-media-warn="${idx}"></span>
+          </div>
         </div>
         <div class="adm-media-card__controls">
           <div class="adm-media-card__row">
@@ -4248,6 +4295,12 @@ function renderBeritaFotoManager() {
             <span>Keterangan Foto (opsional)</span>
             <input type="text" data-media-caption="${idx}" value="${escapeHtml(item.caption || "")}" maxlength="220" placeholder="Contoh: Foto bersama peserta di akhir acara">
           </label>
+          <div class="adm-media-card__tools">
+            <button type="button" class="adm-media-crop-btn" data-media-crop="${idx}" aria-label="Atur atau crop foto ke-${idx + 1}">
+              <span class="material-symbols-outlined" aria-hidden="true">crop</span>
+              <span>Atur / Crop</span>
+            </button>
+          </div>
         </div>
         <div class="adm-media-card__actions">
           <button type="button" class="adm-media-icon-btn" data-media-up="${idx}"${idx === 0 ? " disabled" : ""} title="Geser naik" aria-label="Geser foto ${idx + 1} naik">
@@ -4262,6 +4315,44 @@ function renderBeritaFotoManager() {
         </div>
       </div>`;
   }).join("");
+
+  listEl.querySelectorAll("[data-media-thumb]").forEach((img) => {
+    const idx = Number(img.getAttribute("data-media-thumb"));
+    const updateDim = () => {
+      const item = _beritaFotoItems[idx];
+      const dimEl = listEl.querySelector(`[data-media-dim="${idx}"]`);
+      const warnEl = listEl.querySelector(`[data-media-warn="${idx}"]`);
+      if (!item || !dimEl) return;
+      const w = img.naturalWidth || 0;
+      const h = img.naturalHeight || 0;
+      if (!w || !h) {
+        dimEl.textContent = "Ukuran tidak terbaca";
+        return;
+      }
+      const rasio = w / h;
+      const labelRasio = rasio > 1.05 ? "Landscape" : (rasio < 0.95 ? "Portrait" : "Persegi");
+      dimEl.textContent = `${w} × ${h} px (${labelRasio})`;
+      if (warnEl) {
+        const isCover = idx === idxCover;
+        if (item.fit !== "contain" && (rasio < 1.05 && (isCover || rasio < 0.85))) {
+          warnEl.textContent = isCover ? "Portrait — disarankan Crop 16:9" : "Foto tinggi — coba Atur / Crop";
+          warnEl.classList.remove("hidden");
+        } else if (isCover && w < 800) {
+          warnEl.textContent = "Resolusi kecil (ideal 1200×675 px)";
+          warnEl.classList.remove("hidden");
+        } else {
+          warnEl.textContent = "";
+          warnEl.classList.add("hidden");
+        }
+      }
+    };
+    if (img.complete) updateDim();
+    else img.addEventListener("load", updateDim, { once: true });
+    img.addEventListener("error", () => {
+      const dimEl = listEl.querySelector(`[data-media-dim="${idx}"]`);
+      if (dimEl) dimEl.textContent = "Gagal memuat pratinjau";
+    }, { once: true });
+  });
 
   listEl.querySelectorAll("[data-media-order]").forEach((sel) => {
     sel.addEventListener("change", () => {
@@ -4285,6 +4376,9 @@ function renderBeritaFotoManager() {
       if (_beritaFotoItems[i]) _beritaFotoItems[i].caption = inp.value;
     });
   });
+  listEl.querySelectorAll("[data-media-crop]").forEach((btn) => {
+    btn.addEventListener("click", () => bukaModalCropFotoBerita(Number(btn.getAttribute("data-media-crop"))));
+  });
   listEl.querySelectorAll("[data-media-up]").forEach((btn) => {
     btn.addEventListener("click", () => geserBeritaFoto(Number(btn.getAttribute("data-media-up")), Number(btn.getAttribute("data-media-up")) - 1));
   });
@@ -4294,6 +4388,401 @@ function renderBeritaFotoManager() {
   listEl.querySelectorAll("[data-media-del]").forEach((btn) => {
     btn.addEventListener("click", () => hapusBeritaFotoItem(Number(btn.getAttribute("data-media-del"))));
   });
+}
+
+const PRESET_CROP_BERITA = {
+  "16:9": { label: "16:9 Sampul", sub: "1200×675 px", rw: 16, rh: 9, outW: 1200, outH: 675 },
+  "4:3": { label: "4:3 Isi", sub: "1200×900 px", rw: 4, rh: 3, outW: 1200, outH: 900 },
+  "1:1": { label: "1:1 Persegi", sub: "1080×1080 px", rw: 1, rh: 1, outW: 1080, outH: 1080 },
+  asli: { label: "Asli (Utuh)", sub: "Tanpa potong", rw: 16, rh: 9, outW: 0, outH: 0 },
+};
+
+async function muatGambarUntukCrop(item) {
+  if (item.file) {
+    const objUrl = URL.createObjectURL(item.file);
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve({ img, tempUrl: objUrl, corsSafe: true });
+      img.onerror = () => {
+        try { URL.revokeObjectURL(objUrl); } catch (_) {}
+        reject(new Error("Gambar gagal dibaca."));
+      };
+      img.src = objUrl;
+    });
+  }
+  const url = item.previewUrl || item.url;
+  try {
+    const resp = await fetch(url, { mode: "cors", credentials: "omit" });
+    if (resp.ok) {
+      const blob = await resp.blob();
+      const objUrl = URL.createObjectURL(blob);
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error("Blob gagal dimuat."));
+        el.src = objUrl;
+      });
+      return { img, tempUrl: objUrl, corsSafe: true };
+    }
+  } catch (_) {}
+  const imgFallback = await new Promise((resolve, reject) => {
+    const el = new Image();
+    el.onload = () => resolve(el);
+    el.onerror = () => reject(new Error("Gambar tidak bisa dibuka di editor crop."));
+    el.src = url;
+  });
+  return { img: imgFallback, tempUrl: "", corsSafe: false };
+}
+
+function bukaModalCropFotoBerita(idx) {
+  const item = _beritaFotoItems[idx];
+  if (!item) return;
+
+  const lama = document.getElementById("modal-crop-berita");
+  if (lama) lama.remove();
+
+  const overlay = document.createElement("div");
+  overlay.id = "modal-crop-berita";
+  overlay.className = "adm-crop-overlay";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-labelledby", "adm-crop-judul");
+
+  const modeAwal = item.fit === "contain" ? "asli" : "16:9";
+  let state = {
+    mode: modeAwal,
+    posX: item.focusX !== null && item.focusX !== undefined ? item.focusX / 100 : 0.5,
+    posY: item.focusY !== null && item.focusY !== undefined ? item.focusY / 100 : 0.5,
+    zoom: 1,
+    nw: 0,
+    nh: 0,
+    corsSafe: false,
+    tempUrl: "",
+    imgElSource: null,
+  };
+
+  overlay.innerHTML = `
+    <div class="adm-crop-modal">
+      <div class="adm-crop-head">
+        <div>
+          <h3 id="adm-crop-judul" class="adm-crop-title">Atur &amp; Crop Foto Berita #${idx + 1}</h3>
+          <p class="adm-crop-subtitle">Geser foto langsung di dalam bingkai atau gunakan slider perbesar agar bagian penting tetap terlihat rapi.</p>
+        </div>
+        <button type="button" class="adm-crop-close" data-crop-batal aria-label="Tutup editor foto">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="adm-crop-body">
+        <div class="adm-crop-ratios" role="group" aria-label="Pilih rasio bingkai">
+          ${Object.entries(PRESET_CROP_BERITA).map(([key, cfg]) => `
+            <button type="button" class="adm-crop-ratio-btn${key === state.mode ? " is-active" : ""}" data-crop-mode="${key}">
+              <span class="adm-crop-ratio-btn__label">${escapeHtml(cfg.label)}</span>
+              <span class="adm-crop-ratio-btn__sub">${escapeHtml(cfg.sub)}</span>
+            </button>
+          `).join("")}
+        </div>
+
+        <div class="adm-crop-stage">
+          <div class="adm-crop-viewport" id="adm-crop-viewport" tabindex="0" aria-label="Area geser dan crop foto">
+            <img src="${escapeHtml(item.previewUrl)}" alt="" class="adm-crop-backdrop" aria-hidden="true">
+            <img src="${escapeHtml(item.previewUrl)}" alt="Pratinjau crop foto ${idx + 1}" class="adm-crop-img" id="adm-crop-img" draggable="false">
+            <div class="adm-crop-grid" aria-hidden="true"></div>
+            <div class="adm-crop-drag-hint" id="adm-crop-drag-hint">
+              <span class="material-symbols-outlined" aria-hidden="true">open_with</span>
+              <span>Geser foto di sini</span>
+            </div>
+          </div>
+          <div class="adm-crop-meta" id="adm-crop-meta">Membaca dimensi foto...</div>
+        </div>
+
+        <div class="adm-crop-controls">
+          <div class="adm-crop-zoom-wrap" id="adm-crop-zoom-wrap">
+            <label for="adm-crop-zoom" class="adm-crop-zoom-label">
+              <span>Perbesar (Zoom)</span>
+              <strong id="adm-crop-zoom-val">100%</strong>
+            </label>
+            <input type="range" id="adm-crop-zoom" class="adm-crop-zoom" min="1" max="3" step="0.02" value="1">
+          </div>
+          <div class="adm-crop-presets" role="group" aria-label="Posisi cepat">
+            <button type="button" class="adm-crop-preset-btn" data-crop-preset="atas">Atas</button>
+            <button type="button" class="adm-crop-preset-btn" data-crop-preset="tengah">Tengah</button>
+            <button type="button" class="adm-crop-preset-btn" data-crop-preset="bawah">Bawah</button>
+            <button type="button" class="adm-crop-preset-btn" data-crop-preset="reset">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="adm-crop-actions">
+        <button type="button" class="adm-crop-btn-cancel" data-crop-batal>Batal</button>
+        <button type="button" class="adm-crop-btn-save" id="adm-crop-simpan">
+          <span class="material-symbols-outlined" aria-hidden="true">check</span>
+          <span>Terapkan ke Berita</span>
+        </button>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+  const prevOverflow = document.body.style.overflow;
+  document.body.style.overflow = "hidden";
+
+  const viewport = overlay.querySelector("#adm-crop-viewport");
+  const imgEl = overlay.querySelector("#adm-crop-img");
+  const backdropEl = overlay.querySelector(".adm-crop-backdrop");
+  const metaEl = overlay.querySelector("#adm-crop-meta");
+  const zoomWrap = overlay.querySelector("#adm-crop-zoom-wrap");
+  const zoomInput = overlay.querySelector("#adm-crop-zoom");
+  const zoomVal = overlay.querySelector("#adm-crop-zoom-val");
+  const hintEl = overlay.querySelector("#adm-crop-drag-hint");
+  const btnSimpan = overlay.querySelector("#adm-crop-simpan");
+
+  const onResize = () => perbaruiTampilanCrop();
+  const tutupModal = () => {
+    document.removeEventListener("keydown", onKey);
+    window.removeEventListener("resize", onResize);
+    document.body.style.overflow = prevOverflow;
+    if (state.tempUrl) {
+      try { URL.revokeObjectURL(state.tempUrl); } catch (_) {}
+    }
+    overlay.remove();
+  };
+
+  const onKey = (ev) => {
+    if (ev.key === "Escape") tutupModal();
+  };
+  document.addEventListener("keydown", onKey);
+  overlay.addEventListener("click", (ev) => {
+    if (ev.target === overlay) tutupModal();
+  });
+  overlay.querySelectorAll("[data-crop-batal]").forEach((btn) => btn.addEventListener("click", tutupModal));
+
+  const perbaruiTampilanCrop = () => {
+    const cfg = PRESET_CROP_BERITA[state.mode] || PRESET_CROP_BERITA["16:9"];
+    const isAsli = state.mode === "asli";
+
+    overlay.querySelectorAll("[data-crop-mode]").forEach((b) => {
+      b.classList.toggle("is-active", b.getAttribute("data-crop-mode") === state.mode);
+    });
+
+    viewport.style.aspectRatio = `${cfg.rw} / ${cfg.rh}`;
+    viewport.classList.toggle("is-asli", isAsli);
+    zoomWrap.classList.toggle("is-disabled", isAsli);
+    zoomInput.disabled = isAsli;
+    if (hintEl) hintEl.classList.toggle("hidden", isAsli);
+    zoomVal.textContent = `${Math.round(state.zoom * 100)}%`;
+
+    if (isAsli) {
+      imgEl.style.width = "100%";
+      imgEl.style.height = "100%";
+      imgEl.style.left = "0";
+      imgEl.style.top = "0";
+      imgEl.style.objectFit = "contain";
+      imgEl.style.transform = "none";
+      backdropEl.classList.remove("hidden");
+      if (state.nw && state.nh) {
+        metaEl.textContent = `Asli: ${state.nw} × ${state.nh} px → Tampil utuh tanpa dipotong (latar blur rapi)`;
+      }
+      return;
+    }
+
+    backdropEl.classList.add("hidden");
+    imgEl.style.objectFit = "fill";
+
+    const sw = viewport.clientWidth || 640;
+    const sh = viewport.clientHeight || Math.round((sw * cfg.rh) / cfg.rw);
+    if (!state.nw || !state.nh || !sw || !sh) return;
+
+    const baseScale = Math.max(sw / state.nw, sh / state.nh);
+    const scale = baseScale * state.zoom;
+    const drawW = state.nw * scale;
+    const drawH = state.nh * scale;
+    const overflowX = Math.max(0, drawW - sw);
+    const overflowY = Math.max(0, drawH - sh);
+    const left = -overflowX * state.posX;
+    const top = -overflowY * state.posY;
+
+    imgEl.style.width = `${drawW}px`;
+    imgEl.style.height = `${drawH}px`;
+    imgEl.style.left = `${left}px`;
+    imgEl.style.top = `${top}px`;
+    imgEl.style.transform = "none";
+
+    const hasilTeks = state.corsSafe
+      ? `Hasil potong: ${cfg.outW} × ${cfg.outH} px (JPEG)`
+      : `Mode fokus: ${Math.round(state.posX * 100)}%, ${Math.round(state.posY * 100)}%`;
+    metaEl.textContent = `Asli: ${state.nw} × ${state.nh} px → ${hasilTeks}`;
+  };
+
+  let dragging = false;
+  let startClientX = 0;
+  let startClientY = 0;
+  let startPosX = 0;
+  let startPosY = 0;
+
+  viewport.addEventListener("pointerdown", (ev) => {
+    if (state.mode === "asli" || !state.nw || !state.nh) return;
+    dragging = true;
+    startClientX = ev.clientX;
+    startClientY = ev.clientY;
+    startPosX = state.posX;
+    startPosY = state.posY;
+    viewport.classList.add("is-dragging");
+    if (hintEl) hintEl.classList.add("is-hidden");
+    try { viewport.setPointerCapture(ev.pointerId); } catch (_) {}
+  });
+
+  viewport.addEventListener("pointermove", (ev) => {
+    if (!dragging || state.mode === "asli") return;
+    const cfg = PRESET_CROP_BERITA[state.mode] || PRESET_CROP_BERITA["16:9"];
+    const sw = viewport.clientWidth || 640;
+    const sh = viewport.clientHeight || Math.round((sw * cfg.rh) / cfg.rw);
+    const baseScale = Math.max(sw / state.nw, sh / state.nh);
+    const scale = baseScale * state.zoom;
+    const overflowX = Math.max(0, state.nw * scale - sw);
+    const overflowY = Math.max(0, state.nh * scale - sh);
+    const dx = ev.clientX - startClientX;
+    const dy = ev.clientY - startClientY;
+    if (overflowX > 1) state.posX = Math.max(0, Math.min(1, startPosX - dx / overflowX));
+    if (overflowY > 1) state.posY = Math.max(0, Math.min(1, startPosY - dy / overflowY));
+    perbaruiTampilanCrop();
+  });
+
+  const stopDrag = (ev) => {
+    if (!dragging) return;
+    dragging = false;
+    viewport.classList.remove("is-dragging");
+    try { viewport.releasePointerCapture(ev.pointerId); } catch (_) {}
+  };
+  viewport.addEventListener("pointerup", stopDrag);
+  viewport.addEventListener("pointercancel", stopDrag);
+
+  overlay.querySelectorAll("[data-crop-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.mode = btn.getAttribute("data-crop-mode") || "16:9";
+      if (state.mode === "asli") state.zoom = 1;
+      zoomInput.value = String(state.zoom);
+      perbaruiTampilanCrop();
+    });
+  });
+
+  zoomInput.addEventListener("input", () => {
+    state.zoom = Math.max(1, Math.min(3, Number(zoomInput.value) || 1));
+    perbaruiTampilanCrop();
+  });
+
+  overlay.querySelectorAll("[data-crop-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const p = btn.getAttribute("data-crop-preset");
+      if (p === "atas") { state.posX = 0.5; state.posY = 0; }
+      else if (p === "tengah") { state.posX = 0.5; state.posY = 0.5; }
+      else if (p === "bawah") { state.posX = 0.5; state.posY = 1; }
+      else if (p === "reset") { state.posX = 0.5; state.posY = 0.5; state.zoom = 1; zoomInput.value = "1"; }
+      perbaruiTampilanCrop();
+    });
+  });
+
+  btnSimpan.addEventListener("click", async () => {
+    const target = _beritaFotoItems[idx];
+    if (!target) {
+      tutupModal();
+      return;
+    }
+    if (state.mode === "asli") {
+      target.fit = "contain";
+      target.focusX = 50;
+      target.focusY = 50;
+      tutupModal();
+      renderBeritaFotoManager();
+      tampilkanToast("Foto diatur ke mode Asli (Utuh tanpa potong).", "sukses");
+      return;
+    }
+
+    const cfg = PRESET_CROP_BERITA[state.mode] || PRESET_CROP_BERITA["16:9"];
+    const fx = Math.round(state.posX * 100);
+    const fy = Math.round(state.posY * 100);
+
+    if (!state.corsSafe || !state.imgElSource || !state.nw || !state.nh) {
+      target.fit = "cover";
+      target.focusX = fx;
+      target.focusY = fy;
+      tutupModal();
+      renderBeritaFotoManager();
+      tampilkanToast("Posisi fokus foto disimpan (server foto asal membatasi pemotongan langsung).", "sukses");
+      return;
+    }
+
+    btnSimpan.disabled = true;
+    btnSimpan.innerHTML = `<span class="material-symbols-outlined animate-spin" aria-hidden="true">progress_activity</span><span>Memotong...</span>`;
+    try {
+      const sw = viewport.clientWidth || 640;
+      const sh = viewport.clientHeight || Math.round((sw * cfg.rh) / cfg.rw);
+      const baseScale = Math.max(sw / state.nw, sh / state.nh);
+      const scale = baseScale * state.zoom;
+      const cropW = sw / scale;
+      const cropH = sh / scale;
+      const srcX = Math.max(0, Math.min(state.nw - cropW, (state.nw - cropW) * state.posX));
+      const srcY = Math.max(0, Math.min(state.nh - cropH, (state.nh - cropH) * state.posY));
+
+      const canvas = document.createElement("canvas");
+      canvas.width = cfg.outW;
+      canvas.height = cfg.outH;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Canvas tidak tersedia.");
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, cfg.outW, cfg.outH);
+      ctx.drawImage(state.imgElSource, srcX, srcY, cropW, cropH, 0, 0, cfg.outW, cfg.outH);
+
+      const blob = await new Promise((resolve, reject) => {
+        canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Gagal menyimpan hasil crop."))), "image/jpeg", 0.9);
+      });
+      const fileBaru = new File([blob], `crop-${Date.now()}.jpg`, { type: "image/jpeg" });
+      if (target.isNew && target.previewUrl && target.previewUrl.startsWith("blob:")) {
+        try { URL.revokeObjectURL(target.previewUrl); } catch (_) {}
+      }
+      target.file = fileBaru;
+      target.isNew = true;
+      target.previewUrl = URL.createObjectURL(fileBaru);
+      target.fit = "cover";
+      target.focusX = 50;
+      target.focusY = 50;
+      tutupModal();
+      renderBeritaFotoManager();
+      tampilkanToast(`Foto berhasil dipotong ke ${cfg.outW}×${cfg.outH} px. Jangan lupa klik Simpan Berita.`, "sukses");
+    } catch (err) {
+      target.fit = "cover";
+      target.focusX = fx;
+      target.focusY = fy;
+      tutupModal();
+      renderBeritaFotoManager();
+      tampilkanToast("Posisi fokus foto disimpan sebagai alternatif.", "sukses");
+    }
+  });
+
+  window.addEventListener("resize", onResize);
+
+  muatGambarUntukCrop(item)
+    .then(({ img, tempUrl, corsSafe }) => {
+      if (!document.body.contains(overlay)) {
+        if (tempUrl) {
+          try { URL.revokeObjectURL(tempUrl); } catch (_) {}
+        }
+        return;
+      }
+      state.imgElSource = img;
+      state.tempUrl = tempUrl;
+      state.corsSafe = corsSafe;
+      state.nw = img.naturalWidth || 0;
+      state.nh = img.naturalHeight || 0;
+      if (tempUrl) {
+        imgEl.src = tempUrl;
+        backdropEl.src = tempUrl;
+      }
+      perbaruiTampilanCrop();
+    })
+    .catch((err) => {
+      metaEl.textContent = err.message || "Gagal memuat foto untuk diedit.";
+    });
 }
 
 async function unggahSemuaFileBeritaFoto(maxDimensi = 1200) {
@@ -4315,15 +4804,142 @@ async function unggahSemuaFileBeritaFoto(maxDimensi = 1200) {
       finalUrl = data.publicUrl;
     }
     if (finalUrl) {
-      hasil.push({
+      const entri = {
         url: finalUrl,
         caption: String(item.caption || "").trim(),
         posisi: item.posisi || "atas",
         urutan: i + 1,
-      });
+      };
+      const meta = normalisasiMetaBingkaiFoto(item);
+      if (meta.fit) entri.fit = meta.fit;
+      if (meta.focusX !== null) entri.focusX = meta.focusX;
+      if (meta.focusY !== null) entri.focusY = meta.focusY;
+      hasil.push(entri);
     }
   }
   return hasil;
+}
+
+let _opsiPenulisBeritaDimuat = false;
+let _daftarOpsiPenulisBerita = ["Redaksi HIMPALUBI", "BPH"];
+
+function normalisasiLabelDivisiPenulis(raw) {
+  const s = String(raw || "").replace(/\s+/g, " ").trim();
+  if (!s) return "";
+  if (/pelindung|penanggung\s*jawab|pembina\s*dosen|dewan\s*pertimbangan|\bdpo\b/i.test(s)) return "";
+  return s;
+}
+
+function sinkronInputPenulisManual() {
+  const sel = document.getElementById("penulis");
+  const manual = document.getElementById("penulis-manual");
+  if (!sel || !manual) return;
+  const pakaiManual = sel.value === "__lainnya__";
+  manual.classList.toggle("hidden", !pakaiManual);
+  manual.required = pakaiManual;
+}
+
+function pasangDropdownPenulisBerita() {
+  const sel = document.getElementById("penulis");
+  if (!sel || sel.tagName !== "SELECT" || sel.dataset.penulisBound === "1") return;
+  sel.dataset.penulisBound = "1";
+  sel.addEventListener("change", () => {
+    sinkronInputPenulisManual();
+    if (sel.value === "__lainnya__") {
+      document.getElementById("penulis-manual")?.focus();
+    }
+  });
+}
+
+function renderOpsiPenulisBerita(nilaiTerpilih) {
+  const sel = document.getElementById("penulis");
+  if (!sel || sel.tagName !== "SELECT") return;
+  const unik = [...new Set(["Redaksi HIMPALUBI", ..._daftarOpsiPenulisBerita.filter(Boolean)])];
+  sel.innerHTML = [
+    ...unik.map((nama) => `<option value="${escapeHtml(nama)}">${escapeHtml(nama)}</option>`),
+    `<option value="__lainnya__">Lainnya (tulis manual)...</option>`,
+  ].join("");
+  if (nilaiTerpilih !== undefined) {
+    setNilaiPenulisBerita(nilaiTerpilih);
+  }
+}
+
+function setNilaiPenulisBerita(nilaiRaw) {
+  const sel = document.getElementById("penulis");
+  const manual = document.getElementById("penulis-manual");
+  if (!sel) return;
+  if (sel.tagName !== "SELECT") {
+    sel.value = nilaiRaw || "";
+    return;
+  }
+  const nilai = String(nilaiRaw || "").trim();
+  if (!nilai) {
+    sel.value = "Redaksi HIMPALUBI";
+    if (manual) manual.value = "";
+    sinkronInputPenulisManual();
+    return;
+  }
+  const cocok = [...sel.options].find(
+    (opt) => opt.value !== "__lainnya__" && opt.value.toLowerCase() === nilai.toLowerCase()
+  );
+  if (cocok) {
+    sel.value = cocok.value;
+    if (manual) manual.value = "";
+  } else {
+    sel.value = "__lainnya__";
+    if (manual) manual.value = nilai;
+  }
+  sinkronInputPenulisManual();
+}
+
+function ambilNilaiPenulisForm(form) {
+  const sel = form?.penulis;
+  if (!sel) return "";
+  if (sel.tagName === "SELECT" && sel.value === "__lainnya__") {
+    return (document.getElementById("penulis-manual")?.value || "").trim() || "Redaksi HIMPALUBI";
+  }
+  return String(sel.value || "").trim();
+}
+
+async function muatOpsiPenulisBerita() {
+  const sel = document.getElementById("penulis");
+  if (!sel || sel.tagName !== "SELECT") return;
+  const nilaiSaatIni = ambilNilaiPenulisForm(document.getElementById("form-berita"));
+  if (_opsiPenulisBeritaDimuat) {
+    renderOpsiPenulisBerita(nilaiSaatIni);
+    return;
+  }
+  try {
+    const [resPengurus, resProker] = await Promise.all([
+      supabaseClient.from("kepengurusan").select("divisi").eq("aktif", true),
+      supabaseClient.from("program_kerja").select("divisi"),
+    ]);
+    const hasil = new Map();
+    const tambah = (nama) => {
+      const bersih = normalisasiLabelDivisiPenulis(nama);
+      if (!bersih) return;
+      const key = bersih.toLowerCase();
+      if (!hasil.has(key)) hasil.set(key, bersih);
+    };
+    tambah("BPH");
+    if (Array.isArray(resPengurus?.data)) {
+      resPengurus.data.forEach((r) => tambah(r.divisi));
+    }
+    if (Array.isArray(resProker?.data)) {
+      resProker.data.forEach((r) => tambah(r.divisi));
+    }
+    const urut = [...hasil.values()].sort((a, b) => {
+      if (a.toLowerCase() === "bph") return -1;
+      if (b.toLowerCase() === "bph") return 1;
+      return a.localeCompare(b, "id");
+    });
+    _daftarOpsiPenulisBerita = ["Redaksi HIMPALUBI", ...urut.filter((d) => d.toLowerCase() !== "redaksi himpalubi")];
+    _opsiPenulisBeritaDimuat = true;
+    renderOpsiPenulisBerita(nilaiSaatIni || "Redaksi HIMPALUBI");
+  } catch (err) {
+    console.warn("Gagal memuat daftar divisi penulis:", err);
+    renderOpsiPenulisBerita(nilaiSaatIni || "Redaksi HIMPALUBI");
+  }
 }
 
 function resetFormKonten(kategori) {
@@ -4345,6 +4961,7 @@ function resetFormKonten(kategori) {
   if (preview) preview.innerHTML = "";
   if (kategori === "Berita") {
     resetBeritaFotoManager();
+    setNilaiPenulisBerita("Redaksi HIMPALUBI");
   }
   const judul = document.getElementById(cfg.judulFormId);
   if (judul) judul.textContent = cfg.labelTambah;
@@ -4370,6 +4987,8 @@ function pasangFormKonten(formId, kategori) {
       });
     }
     renderBeritaFotoManager();
+    pasangDropdownPenulisBerita();
+    void muatOpsiPenulisBerita();
   } else {
     pasangPratinjauFoto(cfg.fotoInputId, cfg.fotoPreviewId);
   }
@@ -4423,7 +5042,7 @@ function pasangFormKonten(formId, kategori) {
       judul: form.judul.value.trim(),
       isi: isiFinal,
       tanggal: form.tanggal.value,
-      penulis: form.penulis.value.trim(),
+      penulis: kategori === "Berita" ? ambilNilaiPenulisForm(form) : form.penulis.value.trim(),
       foto_url: fotoUrl,
       kategori,
     };
@@ -4515,7 +5134,12 @@ async function editKonten(id, kategori) {
   }
   sinkronkanEditorDariTextarea(form.isi);
   form.tanggal.value = data.tanggal;
-  form.penulis.value = data.penulis || "";
+  if (kategori === "Berita") {
+    await muatOpsiPenulisBerita();
+    setNilaiPenulisBerita(data.penulis || "");
+  } else {
+    form.penulis.value = data.penulis || "";
+  }
   if (form.jenis_kegiatan) {
     form.jenis_kegiatan.value = data.jenis_kegiatan || "";
     form.dataset.jenisLama = data.jenis_kegiatan || "";

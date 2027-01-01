@@ -119,6 +119,17 @@
     "Kembali ke Berita": "Back to News",
     "Dengar": "Listen",
     "Bagikan": "Share",
+    "Bagikan Artikel": "Share Article",
+    "Suka": "Like",
+    "Tidak Suka": "Dislike",
+    "Komentar": "Comments",
+    "Unduh": "Download",
+    "Unduh Foto": "Download Photo",
+    "Kirim Komentar": "Post Comment",
+    "Komentar Pembaca": "Reader Comments",
+    "Belum ada komentar. Jadilah yang pertama berkomentar!": "No comments yet. Be the first to comment!",
+    "Tersimpan di perangkat ini.": "Saved on this device.",
+    "Komentar tampil untuk semua pengunjung.": "Comments are visible to all visitors.",
 
     // Halaman Tentang, Struktur, Program Kerja, Kegiatan, Galeri, Lomba, Direktori, Kontak
     "Tentang HIMPALUBI UNIPAR": "About HIMPALUBI UNIPAR",
@@ -208,6 +219,8 @@
     "Cari kegiatan...": "Search events...",
     "Cari nama atau kode...": "Search name or code...",
     "Cari judul atau keterangan foto...": "Search photo title or caption...",
+    "Nama Anda...": "Your name...",
+    "Tulis komentar...": "Write a comment...",
   };
 
   const ARIA_ID_EN = {

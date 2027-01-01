@@ -229,16 +229,16 @@ test("navigasi periode struktur memetakan slug URL dan halaman sebelum/sesudah t
   assert.equal(nav.berikutnya, "2024/2025");
 });
 
-test("susunTautanBagikanArtikel membangun tautan langsung WhatsApp, Facebook, Instagram, TikTok, dan X tanpa em dash", () => {
+test("susunTautanBagikanArtikel membangun tautan langsung WhatsApp dan X tanpa Facebook/Instagram/TikTok serta tanpa em dash", () => {
   const bagikan = helpers.susunTautanBagikanArtikel({
     judul: "Pelatihan Bahasa Isyarat",
     url: "https://himpalubi-org.github.io/detail.html?id=12",
   });
   assert.ok(bagikan.whatsapp.startsWith("https://api.whatsapp.com/send?text="));
-  assert.ok(bagikan.facebook.startsWith("https://www.facebook.com/sharer/sharer.php?u="));
-  assert.equal(bagikan.instagram, "https://www.instagram.com/");
-  assert.equal(bagikan.tiktok, "https://www.tiktok.com/");
   assert.ok(bagikan.twitter.startsWith("https://twitter.com/intent/tweet?text="));
+  assert.equal(bagikan.facebook, undefined);
+  assert.equal(bagikan.instagram, undefined);
+  assert.equal(bagikan.tiktok, undefined);
   assert.equal(bagikan.captionSalin.includes("—"), false);
 });
 

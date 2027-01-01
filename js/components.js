@@ -28,7 +28,7 @@ function pastikanLangSwitcher() {
   const BASE = document.body.dataset.base || "";
   const s = document.createElement("script");
   s.id = "himpalubi-lang-script";
-  s.src = BASE + "js/lang-switcher.js?v=2.1";
+  s.src = BASE + "js/lang-switcher.js?v=2.2";
   s.defer = true;
   document.head.appendChild(s);
 }

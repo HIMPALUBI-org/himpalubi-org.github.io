@@ -431,9 +431,6 @@
     const shareUrl = encodeURIComponent(urlBersih);
     return {
       whatsapp: `https://api.whatsapp.com/send?text=${shareText}${shareUrl}`,
-      facebook: `https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`,
-      instagram: "https://www.instagram.com/",
-      tiktok: "https://www.tiktok.com/",
       twitter: `https://twitter.com/intent/tweet?text=${shareText}&url=${shareUrl}`,
       captionSalin: urlBersih ? `${ringkas}\n${urlBersih}` : ringkas,
     };
@@ -754,6 +751,7 @@
 
   function normalisasiListFotoBerita(list) {
     const posisiSah = new Set(["atas", "tengah", "bawah"]);
+    const fitSah = new Set(["cover", "contain", "auto"]);
     const valid = (Array.isArray(list) ? list : [])
       .map((item, idx) => {
         if (!item || typeof item !== "object") return null;
@@ -763,10 +761,23 @@
         const posisi = posisiSah.has(pos) ? pos : "atas";
         const caption = String(item.caption || "").replace(/\s+/g, " ").trim().slice(0, 220);
         const urutanNum = Number(item.urutan);
+        const fitRaw = String(item.fit || "").trim().toLowerCase();
+        const fit = fitSah.has(fitRaw) ? fitRaw : "";
+        const fxRaw = item.focusX;
+        const fyRaw = item.focusY;
+        const focusX = fxRaw !== undefined && fxRaw !== null && fxRaw !== "" && Number.isFinite(Number(fxRaw))
+          ? Math.max(0, Math.min(100, Math.round(Number(fxRaw))))
+          : null;
+        const focusY = fyRaw !== undefined && fyRaw !== null && fyRaw !== "" && Number.isFinite(Number(fyRaw))
+          ? Math.max(0, Math.min(100, Math.round(Number(fyRaw))))
+          : null;
         return {
           url,
           caption,
           posisi,
+          fit,
+          focusX,
+          focusY,
           urutan: Number.isFinite(urutanNum) && urutanNum > 0 ? urutanNum : idx + 1,
           _idx: idx,
         };
@@ -774,12 +785,18 @@
       .filter(Boolean);
 
     valid.sort((a, b) => (a.urutan - b.urutan) || (a._idx - b._idx));
-    return valid.map((item, idx) => ({
-      url: item.url,
-      caption: item.caption,
-      posisi: item.posisi,
-      urutan: idx + 1,
-    }));
+    return valid.map((item, idx) => {
+      const bersih = {
+        url: item.url,
+        caption: item.caption,
+        posisi: item.posisi,
+        urutan: idx + 1,
+      };
+      if (item.fit) bersih.fit = item.fit;
+      if (item.focusX !== null) bersih.focusX = item.focusX;
+      if (item.focusY !== null) bersih.focusY = item.focusY;
+      return bersih;
+    });
   }
 
   function ekstrakMediaBerita(isiRaw, fotoUtamaUrl = "") {
@@ -822,7 +839,13 @@
     const fotoUtamaUrl = utamaAtas ? utamaAtas.url : list[0].url;
     const butuhTag =
       list.length > 1 ||
-      list.some((f) => f.posisi !== "atas" || Boolean(f.caption));
+      list.some((f) =>
+        f.posisi !== "atas" ||
+        Boolean(f.caption) ||
+        Boolean(f.fit) ||
+        f.focusX !== undefined ||
+        f.focusY !== undefined
+      );
     const isiFinal = butuhTag
       ? `${teks}${teks ? "\n\n" : ""}[[HIMPALUBI_FOTO:${JSON.stringify(list)}]]`
       : teks;

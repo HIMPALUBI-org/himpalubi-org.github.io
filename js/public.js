@@ -202,9 +202,6 @@ async function muatDetailKonten(elId, backLinkId) {
     ? window.HimpalubiHelpers.susunTautanBagikanArtikel({ judul: data.judul, url: currentUrl })
     : {
         whatsapp: `https://api.whatsapp.com/send?text=${shareText}${shareUrl}`,
-        facebook: `https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`,
-        instagram: "https://www.instagram.com/",
-        tiktok: "https://www.tiktok.com/",
         twitter: `https://twitter.com/intent/tweet?text=${shareText}&url=${shareUrl}`,
         captionSalin: `${data.judul} | Publikasi Resmi HIMPALUBI UNIPAR\n${currentUrl}`,
       };
@@ -217,14 +214,27 @@ async function muatDetailKonten(elId, backLinkId) {
 
   const renderParagrafHtml = (p) => `<p class="text-base sm:text-lg text-on-surface/85 leading-relaxed sm:leading-[1.9]">${formatTeksTebalHtml(p, "font-bold text-on-surface")}</p>`;
 
+  const hitungAtributGayaFoto = (foto) => {
+    const fx = Number.isFinite(Number(foto.focusX)) ? Math.max(0, Math.min(100, Math.round(Number(foto.focusX)))) : 50;
+    const fy = Number.isFinite(Number(foto.focusY)) ? Math.max(0, Math.min(100, Math.round(Number(foto.focusY)))) : 50;
+    const fit = (foto.fit === "cover" || foto.fit === "contain" || foto.fit === "auto") ? foto.fit : "";
+    return {
+      styleAttr: `object-position:${fx}% ${fy}%;`,
+      fitAttr: fit ? ` data-foto-fit="${fit}"` : "",
+      kelasFit: fit === "contain" ? " is-contain" : fit === "cover" ? " is-cover-forced" : "",
+    };
+  };
+
   const renderFigureArtikel = (foto, labelFallback) => {
     const src = urlGambarAman(foto.url);
     const alt = foto.caption || `Dokumentasi ${data.judul}`;
     const captionTeks = foto.caption || "";
+    const gaya = hitungAtributGayaFoto(foto);
     return `
       <figure class="artikel-foto" role="button" tabindex="0" data-lb-src="${escapeHtml(src)}" data-lb-title="${escapeHtml(data.judul || labelFallback)}" data-lb-caption="${escapeHtml(captionTeks)}" data-lb-date="${escapeHtml(data.tanggal ? formatTanggal(data.tanggal) : "")}" aria-label="Perbesar foto: ${escapeHtml(alt)}">
-        <div class="artikel-foto__frame">
-          <img src="${src}" alt="${escapeHtml(alt)}" loading="lazy" decoding="async" onload="if (this.naturalWidth && this.naturalHeight && (this.naturalWidth / this.naturalHeight) < 1.05) this.classList.add('is-contain');" onerror="this.closest('.artikel-foto')?.classList.add('is-error');">
+        <div class="artikel-foto__frame" data-foto-frame>
+          <img class="artikel-foto__backdrop" src="${src}" alt="" aria-hidden="true" loading="lazy" decoding="async">
+          <img class="artikel-foto__main${gaya.kelasFit}" src="${src}" alt="${escapeHtml(alt)}" style="${gaya.styleAttr}"${gaya.fitAttr} loading="lazy" decoding="async" onload="const f=this.dataset.fotoFit; if (f === 'contain' || (!f && this.naturalWidth && this.naturalHeight && (this.naturalWidth / this.naturalHeight) < 1.05)) { this.classList.add('is-contain'); this.closest('[data-foto-frame]')?.classList.add('is-portrait'); }" onerror="this.closest('.artikel-foto')?.classList.add('is-error');">
           <span class="artikel-foto__zoom" aria-hidden="true">
             <span class="material-symbols-outlined">zoom_in</span>
           </span>
@@ -323,28 +333,26 @@ async function muatDetailKonten(elId, backLinkId) {
             <a href="${escapeHtml(shareLinks.whatsapp)}" target="_blank" rel="noopener noreferrer" class="share-quick__btn" title="Bagikan ke WhatsApp" aria-label="Bagikan ke WhatsApp">
               <span aria-hidden="true" class="material-symbols-outlined text-[18px]">chat</span>
             </a>
-            <a href="${escapeHtml(shareLinks.facebook)}" target="_blank" rel="noopener noreferrer" class="share-quick__btn" title="Bagikan ke Facebook" aria-label="Bagikan ke Facebook">
-              <span aria-hidden="true" class="material-symbols-outlined text-[18px]">public</span>
-            </a>
-            <a href="${escapeHtml(shareLinks.instagram)}" target="_blank" rel="noopener noreferrer" class="share-quick__btn" title="Buka Instagram" aria-label="Buka Instagram">
-              <span aria-hidden="true" class="material-symbols-outlined text-[18px]">photo_camera</span>
-            </a>
-            <a href="${escapeHtml(shareLinks.tiktok)}" target="_blank" rel="noopener noreferrer" class="share-quick__btn" title="Buka TikTok" aria-label="Buka TikTok">
-              <span aria-hidden="true" class="material-symbols-outlined text-[18px]">music_note</span>
-            </a>
             <button type="button" class="btn-copy-link share-quick__btn" title="Salin Tautan" aria-label="Salin Tautan">
               <span aria-hidden="true" class="material-symbols-outlined text-[18px]">link</span>
+            </button>
+            <button type="button" class="btn-unduh-artikel share-quick__btn" title="Unduh Artikel" aria-label="Unduh Artikel">
+              <span aria-hidden="true" class="material-symbols-outlined text-[18px]">download</span>
             </button>
           </div>
         </div>
       </header>
 
       <!-- Featured Photo / Media Banner (Posisi Atas) -->
-      ${fotoAtasUtama ? `
+      ${fotoAtasUtama ? (() => {
+        const srcHero = urlGambarAman(fotoAtasUtama.url);
+        const gayaHero = hitungAtributGayaFoto(fotoAtasUtama);
+        return `
       <div class="my-6 sm:my-8">
-        <figure class="artikel-foto artikel-foto--hero" role="button" tabindex="0" data-lb-src="${escapeHtml(urlGambarAman(fotoAtasUtama.url))}" data-lb-title="${escapeHtml(data.judul || "Dokumentasi")}" data-lb-caption="${escapeHtml(fotoAtasUtama.caption || "")}" data-lb-date="${escapeHtml(data.tanggal ? formatTanggal(data.tanggal) : "")}" aria-label="Perbesar foto sampul: ${escapeHtml(fotoAtasUtama.caption || data.judul)}">
-          <div class="artikel-foto__frame">
-            <img src="${urlGambarAman(fotoAtasUtama.url)}" alt="${escapeHtml(fotoAtasUtama.caption || `Dokumentasi ${data.judul}`)}" loading="lazy" decoding="async" onload="if (this.naturalWidth && this.naturalHeight && (this.naturalWidth / this.naturalHeight) < 1.05) this.classList.add('is-contain');" onerror="this.classList.add('hidden'); this.nextElementSibling?.classList.remove('hidden');">
+        <figure class="artikel-foto artikel-foto--hero" role="button" tabindex="0" data-lb-src="${escapeHtml(srcHero)}" data-lb-title="${escapeHtml(data.judul || "Dokumentasi")}" data-lb-caption="${escapeHtml(fotoAtasUtama.caption || "")}" data-lb-date="${escapeHtml(data.tanggal ? formatTanggal(data.tanggal) : "")}" aria-label="Perbesar foto sampul: ${escapeHtml(fotoAtasUtama.caption || data.judul)}">
+          <div class="artikel-foto__frame" data-foto-frame>
+            <img class="artikel-foto__backdrop" src="${srcHero}" alt="" aria-hidden="true" loading="lazy" decoding="async">
+            <img class="artikel-foto__main${gayaHero.kelasFit}" src="${srcHero}" alt="${escapeHtml(fotoAtasUtama.caption || `Dokumentasi ${data.judul}`)}" style="${gayaHero.styleAttr}"${gayaHero.fitAttr} loading="lazy" decoding="async" onload="const f=this.dataset.fotoFit; if (f === 'contain' || (!f && this.naturalWidth && this.naturalHeight && (this.naturalWidth / this.naturalHeight) < 1.05)) { this.classList.add('is-contain'); this.closest('[data-foto-frame]')?.classList.add('is-portrait'); }" onerror="this.classList.add('hidden'); this.nextElementSibling?.classList.remove('hidden');">
             <div class="hidden w-full h-64 flex flex-col items-center justify-center bg-gradient-to-br from-surface-container to-surface-container-high text-secondary p-6 text-center">
               <span aria-hidden="true" class="material-symbols-outlined text-[48px] text-primary-container mb-2">image</span>
               <p class="text-sm font-bold text-on-surface">Dokumentasi Arsip HIMPALUBI UNIPAR</p>
@@ -362,8 +370,8 @@ async function muatDetailKonten(elId, backLinkId) {
           </figcaption>
         </figure>
         ${atasTambahanHtml}
-      </div>
-      ` : semuaFotoArtikel.length === 0 ? `
+      </div>`;
+      })() : semuaFotoArtikel.length === 0 ? `
       <div class="my-6 sm:my-8">
         <div class="rounded-2xl sm:rounded-3xl bg-gradient-to-r from-surface-container to-surface-container-low border border-surface-container p-6 sm:p-8 flex items-center gap-4">
           <div class="w-12 h-12 rounded-2xl bg-primary-fixed text-primary flex items-center justify-center shrink-0">
@@ -383,6 +391,29 @@ async function muatDetailKonten(elId, backLinkId) {
         ${bawahHtml}
       </div>
 
+      <!-- Baris Interaksi: Suka, Tidak Suka, Komentar & Unduh -->
+      <div class="interaksi-bar" id="artikel-interaksi-bar" data-target-tipe="berita" data-target-id="${escapeHtml(id)}" role="group" aria-label="Interaksi pembaca">
+        <button type="button" class="interaksi-btn" data-aksi-reaksi="like" aria-pressed="false" aria-label="Suka artikel ini">
+          <span aria-hidden="true" class="material-symbols-outlined">thumb_up</span>
+          <span>Suka</span>
+          <strong class="interaksi-count" data-count-like>0</strong>
+        </button>
+        <button type="button" class="interaksi-btn" data-aksi-reaksi="dislike" aria-pressed="false" aria-label="Tidak suka artikel ini">
+          <span aria-hidden="true" class="material-symbols-outlined">thumb_down</span>
+          <span>Tidak Suka</span>
+          <strong class="interaksi-count" data-count-dislike>0</strong>
+        </button>
+        <button type="button" class="interaksi-btn" id="btn-lompat-komentar" aria-label="Lihat dan tulis komentar">
+          <span aria-hidden="true" class="material-symbols-outlined">comment</span>
+          <span>Komentar</span>
+          <strong class="interaksi-count" data-count-komentar>0</strong>
+        </button>
+        <button type="button" class="btn-unduh-artikel interaksi-btn interaksi-btn--download" aria-label="Unduh artikel">
+          <span aria-hidden="true" class="material-symbols-outlined">download</span>
+          <span>Unduh</span>
+        </button>
+      </div>
+
       <!-- Social Share & Engagement Footer -->
       <div class="share-bar">
         <div class="share-bar__intro">
@@ -394,18 +425,6 @@ async function muatDetailKonten(elId, backLinkId) {
           <a href="${escapeHtml(shareLinks.whatsapp)}" target="_blank" rel="noopener noreferrer" class="share-btn" title="Bagikan ke WhatsApp">
             <span aria-hidden="true" class="material-symbols-outlined">chat</span>
             <span>WhatsApp</span>
-          </a>
-          <a href="${escapeHtml(shareLinks.facebook)}" target="_blank" rel="noopener noreferrer" class="share-btn" title="Bagikan ke Facebook">
-            <span aria-hidden="true" class="material-symbols-outlined">public</span>
-            <span>Facebook</span>
-          </a>
-          <a href="${escapeHtml(shareLinks.instagram)}" target="_blank" rel="noopener noreferrer" class="share-btn" title="Buka Instagram">
-            <span aria-hidden="true" class="material-symbols-outlined">photo_camera</span>
-            <span>Instagram</span>
-          </a>
-          <a href="${escapeHtml(shareLinks.tiktok)}" target="_blank" rel="noopener noreferrer" class="share-btn" title="Buka TikTok">
-            <span aria-hidden="true" class="material-symbols-outlined">music_note</span>
-            <span>TikTok</span>
           </a>
           <a href="${escapeHtml(shareLinks.twitter)}" target="_blank" rel="noopener noreferrer" class="share-btn" title="Bagikan ke X / Twitter">
             <span aria-hidden="true" class="material-symbols-outlined">send</span>
@@ -450,6 +469,39 @@ async function muatDetailKonten(elId, backLinkId) {
           </div>
         </div>
       </footer>
+
+      <!-- Komentar Pembaca -->
+      <section class="komentar-box" id="komentar-section" aria-labelledby="komentar-heading">
+        <div class="komentar-box__head">
+          <div class="komentar-box__title-wrap">
+            <span class="material-symbols-outlined" aria-hidden="true">forum</span>
+            <h2 id="komentar-heading" class="komentar-box__title">Komentar Pembaca</h2>
+          </div>
+          <span class="komentar-box__badge" id="komentar-total-badge">0 Komentar</span>
+        </div>
+
+        <form id="form-komentar-artikel" class="komentar-form" novalidate>
+          <div class="komentar-form__row">
+            <label for="komentar-nama" class="sr-only">Nama Anda</label>
+            <input type="text" id="komentar-nama" class="komentar-input" placeholder="Nama Anda..." minlength="2" maxlength="80" required>
+          </div>
+          <div class="komentar-form__row">
+            <label for="komentar-isi" class="sr-only">Tulis komentar</label>
+            <textarea id="komentar-isi" class="komentar-textarea" rows="3" placeholder="Tulis komentar..." minlength="2" maxlength="600" required></textarea>
+          </div>
+          <div class="komentar-form__foot">
+            <p class="komentar-form__note" id="komentar-mode-note"></p>
+            <button type="submit" class="komentar-submit">
+              <span class="material-symbols-outlined" aria-hidden="true">send</span>
+              <span>Kirim Komentar</span>
+            </button>
+          </div>
+        </form>
+
+        <div id="komentar-list" class="komentar-list" aria-live="polite">
+          <p class="komentar-empty">Belum ada komentar. Jadilah yang pertama berkomentar!</p>
+        </div>
+      </section>
 
     </article>
   `;
@@ -498,6 +550,16 @@ async function muatDetailKonten(elId, backLinkId) {
       });
     });
   });
+
+  // Pasang tombol Unduh Artikel
+  el.querySelectorAll(".btn-unduh-artikel").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      unduhArtikelBerita(data, teksBersihArtikel, kategori);
+    });
+  });
+
+  // Pasang Like / Dislike / Komentar untuk artikel ini
+  pasangInteraksiArtikel(el, id);
 
   // Muat Rekomendasi Terkait Lainnya
   muatRekomendasiTerkait(id, kategori);
@@ -1929,11 +1991,16 @@ async function muatGaleriHalaman(elId) {
       return;
     }
 
+    const petaItem = new Map();
     el.innerHTML = tersaring.map((g) => {
+      const idGal = String(g.id || "");
       const judulTampil = (g.judul || "").trim() || "Dokumentasi Kegiatan HIMPALUBI";
       const ketTampil = (g.keterangan || "").trim();
       const tglTampil = g.tanggal ? formatTanggal(g.tanggal) : "";
       const srcAman = g.foto_url ? urlGambarAman(g.foto_url) : "";
+      const isSingle = tersaring.length === 1;
+      if (idGal) petaItem.set(idGal, { ...g, _judulTampil: judulTampil, _ketTampil: ketTampil, _tglTampil: tglTampil, _srcAman: srcAman });
+
       const mediaHtml = srcAman
         ? `<img src="${srcAman}" alt="${escapeHtml(judulTampil)}" class="gal-card__img" loading="lazy" decoding="async" onload="if (this.naturalWidth && this.naturalHeight && (this.naturalWidth / this.naturalHeight) < 1.15) this.classList.add('is-contain');" onerror="this.hidden=true; this.nextElementSibling.hidden=false;">`
         : "";
@@ -1945,43 +2012,120 @@ async function muatGaleriHalaman(elId) {
         ? `<span class="gal-card__badge"><span class="material-symbols-outlined" aria-hidden="true">${g._info.ikon}</span><span>${escapeHtml(g._info.platform)}</span></span>`
         : "";
 
-      const bodyHtml = `
-        <div class="gal-card__body">
-          ${tersaring.length === 1 ? `<div class="gal-card__eyebrow-row"><span class="gal-card__official"><span class="material-symbols-outlined" aria-hidden="true">verified</span><span>Dokumentasi Resmi</span></span><p class="gal-card__eyebrow">Galeri HIMPALUBI UNIPAR</p></div>` : ""}
-          <h${tersaring.length === 1 ? "2" : "3"} class="gal-card__title">${escapeHtml(judulTampil)}</h${tersaring.length === 1 ? "2" : "3"}>
-          ${ketTampil ? `<p class="gal-card__desc">${escapeHtml(ketTampil)}</p>` : ""}
+      const deskripsiHtml = ketTampil
+        ? `<p class="gal-card__desc">${escapeHtml(ketTampil)}</p>`
+        : isSingle
+          ? `<p class="gal-card__desc gal-card__desc--muted">Dokumentasi kegiatan resmi HIMPALUBI UNIPAR Jember. Klik foto untuk melihat ukuran penuh, beri reaksi, atau unduh dokumentasi.</p>`
+          : "";
+
+      const aksiHtml = `
+        <div class="gal-card__actions" data-interaksi-gal="${escapeHtml(idGal)}" role="group" aria-label="Interaksi dokumentasi ${escapeHtml(judulTampil)}">
+          <button type="button" class="gal-action-btn" data-gal-aksi="like" data-gal-id="${escapeHtml(idGal)}" aria-pressed="false" aria-label="Suka ${escapeHtml(judulTampil)}">
+            <span class="material-symbols-outlined" aria-hidden="true">thumb_up</span>
+            <span class="gal-action-count" data-count-like>0</span>
+          </button>
+          <button type="button" class="gal-action-btn" data-gal-aksi="dislike" data-gal-id="${escapeHtml(idGal)}" aria-pressed="false" aria-label="Tidak suka ${escapeHtml(judulTampil)}">
+            <span class="material-symbols-outlined" aria-hidden="true">thumb_down</span>
+            <span class="gal-action-count" data-count-dislike>0</span>
+          </button>
+          <button type="button" class="gal-action-btn" data-gal-aksi="komentar" data-gal-id="${escapeHtml(idGal)}" aria-label="Komentar ${escapeHtml(judulTampil)}">
+            <span class="material-symbols-outlined" aria-hidden="true">comment</span>
+            <span class="gal-action-count" data-count-komentar>0</span>
+          </button>
+          ${srcAman ? `
+          <button type="button" class="gal-action-btn gal-action-btn--dl" data-gal-aksi="unduh" data-gal-id="${escapeHtml(idGal)}" aria-label="Unduh foto ${escapeHtml(judulTampil)}">
+            <span class="material-symbols-outlined" aria-hidden="true">download</span>
+            <span class="gal-action-label">Unduh</span>
+          </button>` : ""}
+        </div>`;
+
+      const footerHtml = `
+        <div class="gal-card__footer">
           <div class="gal-card__meta">
             ${tglTampil ? `<span class="gal-card__date"><span class="material-symbols-outlined" aria-hidden="true">calendar_today</span><span>${escapeHtml(tglTampil)}</span></span>` : `<span class="gal-card__date"><span class="material-symbols-outlined" aria-hidden="true">photo_library</span><span>Arsip Organisasi</span></span>`}
-            <span class="gal-card__cta">
-              <span>${g._info ? `Buka ${escapeHtml(g._info.platform)}` : "Perbesar Foto"}</span>
-              <span class="material-symbols-outlined" aria-hidden="true">${g._info ? "arrow_outward" : "zoom_in"}</span>
-            </span>
+            ${g._info
+              ? `<a href="${escapeHtml(g._href)}" target="_blank" rel="noopener noreferrer" class="gal-card__cta"><span>Buka ${escapeHtml(g._info.platform)}</span><span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span></a>`
+              : `<span class="gal-card__cta"><span>Perbesar Foto</span><span class="material-symbols-outlined" aria-hidden="true">zoom_in</span></span>`}
           </div>
+          ${aksiHtml}
+        </div>`;
+
+      const topCopyHtml = `
+        <div class="gal-card__copy">
+          ${isSingle ? `<div class="gal-card__eyebrow-row"><span class="gal-card__official"><span class="material-symbols-outlined" aria-hidden="true">verified</span><span>Dokumentasi Resmi</span></span><p class="gal-card__eyebrow">Galeri HIMPALUBI UNIPAR</p></div>` : ""}
+          <h${isSingle ? "2" : "3"} class="gal-card__title">${escapeHtml(judulTampil)}</h${isSingle ? "2" : "3"}>
+          ${deskripsiHtml}
         </div>`;
 
       if (g._info) {
         return `
-      <a class="gal-card gal-card--link${tersaring.length === 1 ? " gal-card--featured" : ""}" href="${escapeHtml(g._href)}" target="_blank" rel="noopener noreferrer" aria-label="Buka di ${escapeHtml(g._info.platform)}: ${escapeHtml(judulTampil)} (tab baru)">
-        <div class="gal-card__media">
+      <article class="gal-card gal-card--link${isSingle ? " gal-card--featured" : ""}">
+        <a class="gal-card__media" href="${escapeHtml(g._href)}" target="_blank" rel="noopener noreferrer" aria-label="Buka di ${escapeHtml(g._info.platform)}: ${escapeHtml(judulTampil)} (tab baru)">
           ${mediaHtml}
           ${kosongHtml}
           ${badgeTipe}
+        </a>
+        <div class="gal-card__body">
+          <a class="gal-card__copy-link" href="${escapeHtml(g._href)}" target="_blank" rel="noopener noreferrer">
+            ${topCopyHtml}
+          </a>
+          ${footerHtml}
         </div>
-        ${bodyHtml}
-      </a>`;
+      </article>`;
       }
 
       return `
-    <article class="gal-card${tersaring.length === 1 ? " gal-card--featured" : ""}"${srcAman ? ` tabindex="0" role="button" data-lb-src="${escapeHtml(srcAman)}" data-lb-title="${escapeHtml(judulTampil)}" data-lb-caption="${escapeHtml(ketTampil)}" data-lb-date="${escapeHtml(tglTampil)}" aria-label="Perbesar foto: ${escapeHtml(judulTampil)}"` : ""}>
+    <article class="gal-card${isSingle ? " gal-card--featured" : ""}"${srcAman ? ` tabindex="0" role="button" data-lb-src="${escapeHtml(srcAman)}" data-lb-title="${escapeHtml(judulTampil)}" data-lb-caption="${escapeHtml(ketTampil)}" data-lb-date="${escapeHtml(tglTampil)}" aria-label="Perbesar foto: ${escapeHtml(judulTampil)}"` : ""}>
       <div class="gal-card__media">
         ${mediaHtml}
         ${kosongHtml}
         ${badgeTipe}
         ${srcAman ? `<span class="gal-card__zoom-pill" aria-hidden="true"><span class="material-symbols-outlined">zoom_in</span></span>` : ""}
       </div>
-      ${bodyHtml}
+      <div class="gal-card__body">
+        ${topCopyHtml}
+        ${footerHtml}
+      </div>
     </article>`;
     }).join("");
+
+    // Pasang handler tombol Like / Dislike / Komentar / Unduh pada tiap kartu galeri
+    el.querySelectorAll(".gal-card__actions").forEach((bar) => {
+      const stopBubble = (ev) => { ev.stopPropagation(); };
+      bar.addEventListener("click", stopBubble);
+      bar.addEventListener("keydown", stopBubble);
+      bar.querySelectorAll("[data-gal-aksi]").forEach((btn) => {
+        btn.addEventListener("click", async (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const aksi = btn.getAttribute("data-gal-aksi");
+          const gid = btn.getAttribute("data-gal-id");
+          const item = petaItem.get(gid);
+          if (!item) return;
+          if (aksi === "like" || aksi === "dislike") {
+            const hasil = await ubahReaksiKonten("galeri", gid, aksi);
+            terapkanRingkasanKeBar(bar, hasil);
+          } else if (aksi === "komentar") {
+            bukaModalKomentarGaleri(item, (ringkasanBaru) => {
+              terapkanRingkasanKeBar(bar, ringkasanBaru);
+            });
+          } else if (aksi === "unduh") {
+            unduhFotoLangsung(item._srcAman, item._judulTampil);
+          }
+        });
+      });
+    });
+
+    // Muat ringkasan interaksi dari Supabase (atau localStorage bila migrasi belum dijalankan)
+    const idsGaleri = tersaring.map((x) => x.id).filter(Boolean);
+    if (idsGaleri.length) {
+      ambilRingkasanInteraksi("galeri", idsGaleri).then((peta) => {
+        peta.forEach((info, gid) => {
+          const bar = el.querySelector(`[data-interaksi-gal="${cssEscapeAman(gid)}"]`);
+          if (bar) terapkanRingkasanKeBar(bar, info);
+        });
+      }).catch(() => {});
+    }
 
     if (typeof pasangLightbox === "function") pasangLightbox(elId);
     if (window.HimpalubiLang && typeof window.HimpalubiLang.terapkan === "function") {
@@ -3945,6 +4089,635 @@ function tampilkanToast(pesan, jenis) {
   timer = setTimeout(hapus, 3800);
 }
 
+// ================= INTERAKSI KONTEN: LIKE, DISLIKE, KOMENTAR & UNDUH =================
+const KUNCI_VOTER_ID = "himpalubi_voter_id";
+const KUNCI_REAKSI_LOKAL = "himpalubi_interaksi_reaksi";
+const KUNCI_KOMENTAR_LOKAL = "himpalubi_interaksi_komentar";
+let _interaksiPakaiLokal = false;
+
+function cssEscapeAman(val) {
+  if (typeof CSS !== "undefined" && typeof CSS.escape === "function") return CSS.escape(String(val));
+  return String(val).replace(/["\\]/g, "\\$&");
+}
+
+function ambilVoterId() {
+  try {
+    let id = localStorage.getItem(KUNCI_VOTER_ID);
+    if (id && id.length >= 8) return id;
+    const acak = (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function")
+      ? crypto.randomUUID()
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+    id = `v_${acak}`;
+    localStorage.setItem(KUNCI_VOTER_ID, id);
+    return id;
+  } catch (_) {
+    return "v_anon_temp_browser";
+  }
+}
+
+function apakahErrorInteraksiBelumAda(err) {
+  if (!err) return false;
+  const kode = String(err.code || "").toUpperCase();
+  const pesan = String(err.message || err.details || "").toLowerCase();
+  return (
+    kode === "42P01" ||
+    kode === "42883" ||
+    kode === "PGRST202" ||
+    kode === "PGRST205" ||
+    err.status === 404 ||
+    pesan.includes("could not find the function") ||
+    pesan.includes("could not find the table") ||
+    pesan.includes("does not exist")
+  );
+}
+
+function bacaReaksiLokalMap() {
+  try {
+    return JSON.parse(localStorage.getItem(KUNCI_REAKSI_LOKAL) || "{}");
+  } catch (_) {
+    return {};
+  }
+}
+
+function simpanReaksiLokalMap(obj) {
+  try {
+    localStorage.setItem(KUNCI_REAKSI_LOKAL, JSON.stringify(obj));
+  } catch (_) {}
+}
+
+function bacaKomentarLokalMap() {
+  try {
+    return JSON.parse(localStorage.getItem(KUNCI_KOMENTAR_LOKAL) || "{}");
+  } catch (_) {
+    return {};
+  }
+}
+
+function simpanKomentarLokalMap(obj) {
+  try {
+    localStorage.setItem(KUNCI_KOMENTAR_LOKAL, JSON.stringify(obj));
+  } catch (_) {}
+}
+
+function kunciInteraksi(tipe, id) {
+  return `${tipe}:${id}`;
+}
+
+function apakahUuidValid(val) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(val || ""));
+}
+
+async function ambilRingkasanInteraksi(tipe, ids) {
+  const hasil = new Map();
+  const daftarId = (Array.isArray(ids) ? ids : []).map((x) => String(x || "")).filter(Boolean);
+  if (!daftarId.length) return hasil;
+
+  const lokalReaksi = bacaReaksiLokalMap();
+  const lokalKomentar = bacaKomentarLokalMap();
+  const isiFallback = (tid) => {
+    const k = kunciInteraksi(tipe, tid);
+    const r = lokalReaksi[k] || {};
+    const km = Array.isArray(lokalKomentar[k]) ? lokalKomentar[k] : [];
+    hasil.set(tid, {
+      likes: Number(r.likes || 0),
+      dislikes: Number(r.dislikes || 0),
+      komentar: km.length,
+      user_reaksi: r.user_reaksi || "",
+      modeLokal: true,
+    });
+  };
+
+  const uuidValid = daftarId.filter(apakahUuidValid);
+  if (_interaksiPakaiLokal || !uuidValid.length || typeof supabaseClient === "undefined") {
+    daftarId.forEach(isiFallback);
+    return hasil;
+  }
+
+  try {
+    const { data, error } = await supabaseClient.rpc("ambil_ringkasan_interaksi", {
+      p_tipe: tipe,
+      p_ids: uuidValid,
+      p_voter: ambilVoterId(),
+    });
+    if (error) {
+      if (apakahErrorInteraksiBelumAda(error)) _interaksiPakaiLokal = true;
+      daftarId.forEach(isiFallback);
+      return hasil;
+    }
+    (data || []).forEach((row) => {
+      hasil.set(String(row.target_id), {
+        likes: Number(row.likes || 0),
+        dislikes: Number(row.dislikes || 0),
+        komentar: Number(row.komentar || 0),
+        user_reaksi: row.user_reaksi || "",
+        modeLokal: false,
+      });
+    });
+    daftarId.forEach((tid) => {
+      if (!hasil.has(tid)) hasil.set(tid, { likes: 0, dislikes: 0, komentar: 0, user_reaksi: "", modeLokal: false });
+    });
+    return hasil;
+  } catch (_) {
+    daftarId.forEach(isiFallback);
+    return hasil;
+  }
+}
+
+async function ubahReaksiKonten(tipe, id, reaksi) {
+  const tid = String(id || "");
+  const k = kunciInteraksi(tipe, tid);
+  const toggleLokal = () => {
+    const map = bacaReaksiLokalMap();
+    const cur = map[k] || { likes: 0, dislikes: 0, user_reaksi: "" };
+    let likes = Number(cur.likes || 0);
+    let dislikes = Number(cur.dislikes || 0);
+    let aktif = cur.user_reaksi || "";
+    if (aktif === reaksi) {
+      if (reaksi === "like") likes = Math.max(0, likes - 1);
+      else dislikes = Math.max(0, dislikes - 1);
+      aktif = "";
+    } else {
+      if (aktif === "like") likes = Math.max(0, likes - 1);
+      if (aktif === "dislike") dislikes = Math.max(0, dislikes - 1);
+      if (reaksi === "like") likes += 1;
+      else dislikes += 1;
+      aktif = reaksi;
+    }
+    map[k] = { likes, dislikes, user_reaksi: aktif };
+    simpanReaksiLokalMap(map);
+    return { likes, dislikes, user_reaksi: aktif, modeLokal: true };
+  };
+
+  if (_interaksiPakaiLokal || !apakahUuidValid(tid) || typeof supabaseClient === "undefined") {
+    return toggleLokal();
+  }
+
+  try {
+    const { data, error } = await supabaseClient.rpc("ubah_reaksi_konten", {
+      p_tipe: tipe,
+      p_id: tid,
+      p_voter: ambilVoterId(),
+      p_reaksi: reaksi,
+    });
+    if (error) {
+      if (apakahErrorInteraksiBelumAda(error)) _interaksiPakaiLokal = true;
+      return toggleLokal();
+    }
+    return {
+      likes: Number(data?.likes || 0),
+      dislikes: Number(data?.dislikes || 0),
+      user_reaksi: data?.user_reaksi || "",
+      modeLokal: false,
+    };
+  } catch (_) {
+    return toggleLokal();
+  }
+}
+
+async function ambilKomentarKonten(tipe, id) {
+  const tid = String(id || "");
+  const k = kunciInteraksi(tipe, tid);
+  const bacaLokal = () => {
+    const map = bacaKomentarLokalMap();
+    const list = Array.isArray(map[k]) ? map[k] : [];
+    return { list, modeLokal: true };
+  };
+
+  if (_interaksiPakaiLokal || !apakahUuidValid(tid) || typeof supabaseClient === "undefined") {
+    return bacaLokal();
+  }
+
+  try {
+    const { data, error } = await supabaseClient
+      .from("konten_komentar")
+      .select("id, nama, isi, dibuat_pada")
+      .eq("target_tipe", tipe)
+      .eq("target_id", tid)
+      .eq("disetujui", true)
+      .order("dibuat_pada", { ascending: false })
+      .limit(100);
+    if (error) {
+      if (apakahErrorInteraksiBelumAda(error)) _interaksiPakaiLokal = true;
+      return bacaLokal();
+    }
+    return { list: data || [], modeLokal: false };
+  } catch (_) {
+    return bacaLokal();
+  }
+}
+
+async function kirimKomentarKonten(tipe, id, nama, isi) {
+  const tid = String(id || "");
+  const namaBersih = String(nama || "").replace(/\s+/g, " ").trim();
+  const isiBersih = String(isi || "").trim();
+  if (namaBersih.length < 2 || namaBersih.length > 80) {
+    return { ok: false, pesan: "Nama wajib diisi antara 2 sampai 80 karakter." };
+  }
+  if (isiBersih.length < 2 || isiBersih.length > 600) {
+    return { ok: false, pesan: "Komentar wajib diisi antara 2 sampai 600 karakter." };
+  }
+
+  const simpanLokal = () => {
+    const k = kunciInteraksi(tipe, tid);
+    const map = bacaKomentarLokalMap();
+    const list = Array.isArray(map[k]) ? map[k] : [];
+    const baru = {
+      id: `lokal_${Date.now()}`,
+      nama: namaBersih,
+      isi: isiBersih,
+      dibuat_pada: new Date().toISOString(),
+    };
+    list.unshift(baru);
+    map[k] = list.slice(0, 100);
+    simpanKomentarLokalMap(map);
+    return { ok: true, data: baru, modeLokal: true };
+  };
+
+  if (_interaksiPakaiLokal || !apakahUuidValid(tid) || typeof supabaseClient === "undefined") {
+    return simpanLokal();
+  }
+
+  try {
+    const { data, error } = await supabaseClient.rpc("kirim_komentar_konten", {
+      p_tipe: tipe,
+      p_id: tid,
+      p_nama: namaBersih,
+      p_isi: isiBersih,
+    });
+    if (error) {
+      if (apakahErrorInteraksiBelumAda(error)) {
+        _interaksiPakaiLokal = true;
+        return simpanLokal();
+      }
+      return { ok: false, pesan: error.message || "Gagal mengirim komentar." };
+    }
+    return { ok: true, data, modeLokal: false };
+  } catch (_) {
+    return simpanLokal();
+  }
+}
+
+function formatWaktuKomentar(iso) {
+  if (!iso) return "";
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+  } catch (_) {
+    return "";
+  }
+}
+
+function renderDaftarKomentarHtml(list) {
+  if (!list || !list.length) {
+    return `<p class="komentar-empty">Belum ada komentar. Jadilah yang pertama berkomentar!</p>`;
+  }
+  return list.map((km) => {
+    const nama = String(km.nama || "Pengunjung").trim();
+    const inisial = nama.split(/\s+/).slice(0, 2).map((s) => s[0] || "").join("").toUpperCase() || "P";
+    const tgl = formatWaktuKomentar(km.dibuat_pada);
+    return `
+      <div class="komentar-item">
+        <div class="komentar-item__avatar" aria-hidden="true">${escapeHtml(inisial)}</div>
+        <div class="komentar-item__body">
+          <div class="komentar-item__meta">
+            <strong>${escapeHtml(nama)}</strong>
+            ${tgl ? `<span class="komentar-item__date">${escapeHtml(tgl)}</span>` : ""}
+          </div>
+          <p class="komentar-item__text">${escapeHtml(km.isi || "")}</p>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+function terapkanRingkasanKeBar(bar, info) {
+  if (!bar || !info) return;
+  const elLike = bar.querySelector("[data-count-like]");
+  const elDislike = bar.querySelector("[data-count-dislike]");
+  const elKomentar = bar.querySelector("[data-count-komentar]");
+  if (typeof info.likes === "number" && elLike) elLike.textContent = String(info.likes);
+  if (typeof info.dislikes === "number" && elDislike) elDislike.textContent = String(info.dislikes);
+  if (typeof info.komentar === "number" && elKomentar) elKomentar.textContent = String(info.komentar);
+
+  const btnLike = bar.querySelector('[data-aksi-reaksi="like"], [data-gal-aksi="like"]');
+  const btnDislike = bar.querySelector('[data-aksi-reaksi="dislike"], [data-gal-aksi="dislike"]');
+  const reaksi = info.user_reaksi || "";
+  if (btnLike) {
+    btnLike.classList.toggle("is-active-like", reaksi === "like");
+    btnLike.setAttribute("aria-pressed", reaksi === "like" ? "true" : "false");
+  }
+  if (btnDislike) {
+    btnDislike.classList.toggle("is-active-dislike", reaksi === "dislike");
+    btnDislike.setAttribute("aria-pressed", reaksi === "dislike" ? "true" : "false");
+  }
+}
+
+function pasangInteraksiArtikel(el, articleId) {
+  const bar = el.querySelector("#artikel-interaksi-bar");
+  const listEl = el.querySelector("#komentar-list");
+  const badgeEl = el.querySelector("#komentar-total-badge");
+  const modeNoteEl = el.querySelector("#komentar-mode-note");
+  const form = el.querySelector("#form-komentar-artikel");
+  const inputNama = el.querySelector("#komentar-nama");
+  const inputIsi = el.querySelector("#komentar-isi");
+  const btnLompat = el.querySelector("#btn-lompat-komentar");
+  if (!bar) return;
+
+  const setBadge = (jml) => {
+    if (badgeEl) badgeEl.textContent = `${jml} Komentar`;
+    const c = bar.querySelector("[data-count-komentar]");
+    if (c) c.textContent = String(jml);
+  };
+
+  ambilRingkasanInteraksi("berita", [articleId]).then((peta) => {
+    const info = peta.get(String(articleId));
+    if (info) terapkanRingkasanKeBar(bar, info);
+  }).catch(() => {});
+
+  const muatKomentar = async () => {
+    const res = await ambilKomentarKonten("berita", articleId);
+    if (listEl) listEl.innerHTML = renderDaftarKomentarHtml(res.list);
+    setBadge(res.list.length);
+    if (modeNoteEl) {
+      modeNoteEl.textContent = res.modeLokal
+        ? "Tersimpan di perangkat ini."
+        : "Komentar tampil untuk semua pengunjung.";
+    }
+  };
+  muatKomentar();
+
+  bar.querySelectorAll("[data-aksi-reaksi]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const aksi = btn.getAttribute("data-aksi-reaksi");
+      btn.disabled = true;
+      const hasil = await ubahReaksiKonten("berita", articleId, aksi);
+      terapkanRingkasanKeBar(bar, hasil);
+      btn.disabled = false;
+    });
+  });
+
+  if (btnLompat) {
+    btnLompat.addEventListener("click", () => {
+      const sec = el.querySelector("#komentar-section");
+      if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (inputNama) setTimeout(() => inputNama.focus({ preventScroll: true }), 350);
+    });
+  }
+
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const submitBtn = form.querySelector(".komentar-submit");
+      if (submitBtn) submitBtn.disabled = true;
+      const res = await kirimKomentarKonten("berita", articleId, inputNama?.value, inputIsi?.value);
+      if (submitBtn) submitBtn.disabled = false;
+      if (!res.ok) {
+        if (typeof tampilkanToast === "function") tampilkanToast(res.pesan, "error");
+        return;
+      }
+      if (inputIsi) inputIsi.value = "";
+      if (typeof tampilkanToast === "function") tampilkanToast("Komentar Anda berhasil dikirim!", "sukses");
+      await muatKomentar();
+    });
+  }
+}
+
+function buatSlugFile(judul, fallback = "himpalubi-konten") {
+  const slug = String(judul || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
+  return slug || fallback;
+}
+
+async function unduhFotoLangsung(url, judul) {
+  const src = urlGambarAman(url);
+  if (!src) {
+    if (typeof tampilkanToast === "function") tampilkanToast("Tautan foto tidak tersedia untuk diunduh.", "error");
+    return;
+  }
+  const namaDasar = buatSlugFile(judul, "dokumentasi-himpalubi");
+  let ekstensi = "jpg";
+  try {
+    const m = src.split("?")[0].match(/\.(jpe?g|png|webp|gif)$/i);
+    if (m) ekstensi = m[1].toLowerCase().replace("jpeg", "jpg");
+  } catch (_) {}
+  const namaFile = `${namaDasar}.${ekstensi}`;
+
+  try {
+    const resp = await fetch(src, { mode: "cors" });
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    const blob = await resp.blob();
+    const objUrl = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = objUrl;
+    a.download = namaFile;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(objUrl), 2500);
+    if (typeof tampilkanToast === "function") tampilkanToast("Foto berhasil diunduh.", "sukses");
+  } catch (_) {
+    // Fallback jika server gambar membatasi CORS fetch
+    const a = document.createElement("a");
+    a.href = src;
+    a.download = namaFile;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    if (typeof tampilkanToast === "function") tampilkanToast("Foto dibuka untuk disimpan.", "info");
+  }
+}
+
+function unduhArtikelBerita(data, teksBersih, kategori) {
+  if (!data) return;
+  const namaFile = `${buatSlugFile(data.judul, "artikel-himpalubi")}.html`;
+  const paragrafHtml = String(teksBersih || "")
+    .split(/\n+/)
+    .filter(Boolean)
+    .map((p) => `<p>${formatTeksTebalHtml(p, "")}</p>`)
+    .join("\n    ");
+  const dokumen = `<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>${escapeHtml(data.judul || "Artikel HIMPALUBI")}</title>
+<style>
+  body { font-family: Inter, system-ui, -apple-system, sans-serif; color: #121C28; background: #F8F9FF; margin: 0; padding: 32px 20px; line-height: 1.75; }
+  main { max-width: 760px; margin: 0 auto; background: #FFFFFF; border-radius: 16px; padding: 32px; border: 1px solid #DFE9FA; }
+  .eyebrow { color: #9E001F; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+  h1 { font-size: 28px; line-height: 1.25; margin: 8px 0 12px; }
+  .meta { font-size: 13px; color: #5C5E66; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid #E5EEFF; }
+  p { margin: 0 0 16px; font-size: 16px; }
+  footer { margin-top: 28px; padding-top: 16px; border-top: 1px solid #E5EEFF; font-size: 12px; color: #5C5E66; }
+</style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">HIMPALUBI UNIPAR Jember • ${escapeHtml(kategori || "Berita")}</div>
+    <h1>${escapeHtml(data.judul || "Publikasi")}</h1>
+    <div class="meta">Penulis: ${escapeHtml(data.penulis || "Redaksi HIMPALUBI")} • Tanggal: ${escapeHtml(data.tanggal ? formatTanggal(data.tanggal) : "-")}</div>
+    ${paragrafHtml || "<p>Tidak ada isi teks.</p>"}
+    <footer>Sumber resmi: ${escapeHtml(window.location.href)}</footer>
+  </main>
+</body>
+</html>`;
+  const blob = new Blob([dokumen], { type: "text/html;charset=utf-8" });
+  const objUrl = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = objUrl;
+  a.download = namaFile;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(objUrl), 2500);
+  if (typeof tampilkanToast === "function") tampilkanToast("Artikel berhasil diunduh.", "sukses");
+}
+
+function bukaModalKomentarGaleri(item, onUpdateSummary) {
+  const lama = document.getElementById("modal-komentar-galeri");
+  if (lama) lama.remove();
+
+  const gid = String(item.id || "");
+  const overlay = document.createElement("div");
+  overlay.id = "modal-komentar-galeri";
+  overlay.className = "komentar-modal-overlay";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", `Komentar untuk ${item._judulTampil || "dokumentasi"}`);
+  overlay.innerHTML = `
+    <div class="komentar-modal">
+      <div class="komentar-modal__head">
+        <div class="komentar-modal__preview">
+          ${item._srcAman ? `<img src="${escapeHtml(item._srcAman)}" alt="${escapeHtml(item._judulTampil || "")}">` : `<span class="material-symbols-outlined" aria-hidden="true">photo_camera</span>`}
+        </div>
+        <div class="komentar-modal__heading">
+          <h3>${escapeHtml(item._judulTampil || "Dokumentasi")}</h3>
+          <p>${escapeHtml(item._tglTampil || "Galeri HIMPALUBI UNIPAR")}</p>
+        </div>
+        <button type="button" class="komentar-modal__close" aria-label="Tutup dialog komentar">&times;</button>
+      </div>
+
+      <div class="interaksi-bar interaksi-bar--modal" data-modal-bar>
+        <button type="button" class="interaksi-btn" data-aksi-reaksi="like" aria-pressed="false" aria-label="Suka dokumentasi ini">
+          <span aria-hidden="true" class="material-symbols-outlined">thumb_up</span>
+          <span>Suka</span>
+          <strong class="interaksi-count" data-count-like>0</strong>
+        </button>
+        <button type="button" class="interaksi-btn" data-aksi-reaksi="dislike" aria-pressed="false" aria-label="Tidak suka dokumentasi ini">
+          <span aria-hidden="true" class="material-symbols-outlined">thumb_down</span>
+          <span>Tidak Suka</span>
+          <strong class="interaksi-count" data-count-dislike>0</strong>
+        </button>
+        ${item._srcAman ? `
+        <button type="button" class="interaksi-btn interaksi-btn--download" data-modal-unduh aria-label="Unduh Foto">
+          <span aria-hidden="true" class="material-symbols-outlined">download</span>
+          <span>Unduh Foto</span>
+        </button>` : ""}
+      </div>
+
+      <div class="komentar-modal__scroll">
+        <form class="komentar-form" data-modal-form novalidate>
+          <input type="text" class="komentar-input" name="nama" placeholder="Nama Anda..." minlength="2" maxlength="80" required aria-label="Nama Anda">
+          <textarea class="komentar-textarea" name="isi" rows="2" placeholder="Tulis komentar..." minlength="2" maxlength="600" required aria-label="Tulis komentar"></textarea>
+          <div class="komentar-form__foot">
+            <p class="komentar-form__note" data-modal-note></p>
+            <button type="submit" class="komentar-submit">
+              <span class="material-symbols-outlined" aria-hidden="true">send</span>
+              <span>Kirim Komentar</span>
+            </button>
+          </div>
+        </form>
+        <div class="komentar-list" data-modal-list aria-live="polite">
+          <p class="komentar-empty">Belum ada komentar. Jadilah yang pertama berkomentar!</p>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  document.body.style.overflow = "hidden";
+
+  let lepasFokus = () => {};
+  const tutup = () => {
+    overlay.remove();
+    document.body.style.overflow = "";
+    lepasFokus();
+  };
+  overlay.querySelector(".komentar-modal__close").addEventListener("click", tutup);
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) tutup();
+  });
+  if (typeof jebakFokusDialog === "function") {
+    lepasFokus = jebakFokusDialog(overlay, tutup);
+  }
+
+  const bar = overlay.querySelector("[data-modal-bar]");
+  const listEl = overlay.querySelector("[data-modal-list]");
+  const noteEl = overlay.querySelector("[data-modal-note]");
+  const form = overlay.querySelector("[data-modal-form]");
+  const btnUnduh = overlay.querySelector("[data-modal-unduh]");
+  let ringkasanSaatIni = { likes: 0, dislikes: 0, komentar: 0, user_reaksi: "" };
+
+  const sinkron = () => {
+    terapkanRingkasanKeBar(bar, ringkasanSaatIni);
+    if (typeof onUpdateSummary === "function") onUpdateSummary(ringkasanSaatIni);
+  };
+
+  ambilRingkasanInteraksi("galeri", [gid]).then((peta) => {
+    const info = peta.get(gid);
+    if (info) {
+      ringkasanSaatIni = info;
+      sinkron();
+    }
+  }).catch(() => {});
+
+  const muatKomentar = async () => {
+    const res = await ambilKomentarKonten("galeri", gid);
+    listEl.innerHTML = renderDaftarKomentarHtml(res.list);
+    noteEl.textContent = res.modeLokal ? "Tersimpan di perangkat ini." : "Komentar tampil untuk semua pengunjung.";
+    ringkasanSaatIni = { ...ringkasanSaatIni, komentar: res.list.length };
+    sinkron();
+  };
+  muatKomentar();
+
+  bar.querySelectorAll("[data-aksi-reaksi]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const aksi = btn.getAttribute("data-aksi-reaksi");
+      btn.disabled = true;
+      const hasil = await ubahReaksiKonten("galeri", gid, aksi);
+      ringkasanSaatIni = { ...ringkasanSaatIni, ...hasil };
+      sinkron();
+      btn.disabled = false;
+    });
+  });
+
+  if (btnUnduh) {
+    btnUnduh.addEventListener("click", () => unduhFotoLangsung(item._srcAman, item._judulTampil));
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const namaInput = form.querySelector('[name="nama"]');
+    const isiInput = form.querySelector('[name="isi"]');
+    const submitBtn = form.querySelector(".komentar-submit");
+    submitBtn.disabled = true;
+    const res = await kirimKomentarKonten("galeri", gid, namaInput.value, isiInput.value);
+    submitBtn.disabled = false;
+    if (!res.ok) {
+      if (typeof tampilkanToast === "function") tampilkanToast(res.pesan, "error");
+      return;
+    }
+    isiInput.value = "";
+    if (typeof tampilkanToast === "function") tampilkanToast("Komentar Anda berhasil dikirim!", "sukses");
+    await muatKomentar();
+  });
+
+  overlay.querySelector('[name="nama"]')?.focus();
+}
+
 // ================= LIGHTBOX: klik foto galeri / artikel untuk perbesar =================
 function pasangLightbox(containerId) {
   const container = document.getElementById(containerId);
@@ -3999,6 +4772,13 @@ function pasangLightbox(containerId) {
       metaEl.textContent = bagian.join(" • ");
       metaEl.hidden = bagian.length === 0;
     }
+    const dlBtn = overlay.querySelector(".lb-download");
+    if (dlBtn) {
+      dlBtn.onclick = (e) => {
+        e.stopPropagation();
+        unduhFotoLangsung(item.src, item.title || item.caption || "dokumentasi-himpalubi");
+      };
+    }
   }
 
   function bukaLightbox(i) {
@@ -4020,6 +4800,12 @@ function pasangLightbox(containerId) {
           <p class="lb-title" hidden></p>
           <p class="lb-desc" hidden></p>
           <p class="lb-meta" hidden></p>
+          <div class="lb-actions">
+            <button type="button" class="lb-download" aria-label="Unduh Foto">
+              <span class="material-symbols-outlined" aria-hidden="true">download</span>
+              <span>Unduh Foto</span>
+            </button>
+          </div>
         </div>
       </div>
       ${daftar.length > 1 ? `<button type="button" class="lightbox-next" aria-label="Foto berikutnya">&rarr;</button>` : ""}
