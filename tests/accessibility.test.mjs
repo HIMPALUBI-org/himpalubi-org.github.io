@@ -229,8 +229,10 @@ test("all 19 active HTML pages load accessibility assets exactly once with match
       1,
       `${file} harus memuat css/accessibility.css tepat sekali`
     );
-    assert.ok(
-      html.includes(`href="${prefix}css/accessibility.css?v=1.0"`),
+    const escapedPrefix = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    assert.match(
+      html,
+      new RegExp(`href="${escapedPrefix}css/accessibility\\.css\\?v=1\\.\\d+"`),
       `${file} harus memakai prefix CSS ${prefix}`
     );
     assert.equal(

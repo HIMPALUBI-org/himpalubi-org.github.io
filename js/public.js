@@ -180,8 +180,18 @@ async function muatDetailKonten(elId, backLinkId) {
   if (breadcrumbCurrent) breadcrumbCurrent.textContent = data.judul;
   perbaruiMetaDetail(data, kategori);
 
-  // Estimasi Waktu Baca
-  const kata = (data.isi || "").trim().split(/\s+/).filter(Boolean).length;
+  // Ekstrak teks bersih & daftar multi-foto berita (Atas / Tengah / Bawah)
+  const mediaArtikel = (window.HimpalubiHelpers && typeof window.HimpalubiHelpers.ekstrakMediaBerita === "function")
+    ? window.HimpalubiHelpers.ekstrakMediaBerita(data.isi || "", data.foto_url || "")
+    : {
+        teksBersih: String(data.isi || ""),
+        fotoList: data.foto_url ? [{ url: data.foto_url, caption: "", posisi: "atas", urutan: 1 }] : [],
+      };
+  const teksBersihArtikel = mediaArtikel.teksBersih || "";
+  const semuaFotoArtikel = mediaArtikel.fotoList || [];
+
+  // Estimasi Waktu Baca (dari teks bersih tanpa metadata foto)
+  const kata = teksBersihArtikel.trim().split(/\s+/).filter(Boolean).length;
   const waktuBaca = Math.max(1, Math.ceil(kata / 180));
   const totalViews = _pembacaServer[id] ?? (data.views || ambilJumlahKlikBerita(id, 1));
   const currentUrl = window.location.href;
@@ -199,15 +209,70 @@ async function muatDetailKonten(elId, backLinkId) {
         captionSalin: `${data.judul} | Publikasi Resmi HIMPALUBI UNIPAR\n${currentUrl}`,
       };
 
-  // Format Paragraf Isi (seragam untuk semua paragraf; tebal hanya pada teks yang ditandai **...**)
-  const rawParagraphs = (data.isi || "").split(/\n+/).filter(Boolean);
+  // Format Paragraf Isi & distribusi foto (Atas / Tengah / Bawah)
+  const rawParagraphs = teksBersihArtikel.split(/\n+/).filter(Boolean);
+  const bagianMedia = (window.HimpalubiHelpers && typeof window.HimpalubiHelpers.bagiParagrafDenganFoto === "function")
+    ? window.HimpalubiHelpers.bagiParagrafDenganFoto(rawParagraphs, semuaFotoArtikel)
+    : { atas: semuaFotoArtikel, sebelumTengah: rawParagraphs, tengah: [], sesudahTengah: [], bawah: [] };
+
+  const renderParagrafHtml = (p) => `<p class="text-base sm:text-lg text-on-surface/85 leading-relaxed sm:leading-[1.9]">${formatTeksTebalHtml(p, "font-bold text-on-surface")}</p>`;
+
+  const renderFigureArtikel = (foto, labelFallback) => {
+    const src = urlGambarAman(foto.url);
+    const alt = foto.caption || `Dokumentasi ${data.judul}`;
+    const captionTeks = foto.caption || "";
+    return `
+      <figure class="artikel-foto" role="button" tabindex="0" data-lb-src="${escapeHtml(src)}" data-lb-title="${escapeHtml(data.judul || labelFallback)}" data-lb-caption="${escapeHtml(captionTeks)}" data-lb-date="${escapeHtml(data.tanggal ? formatTanggal(data.tanggal) : "")}" aria-label="Perbesar foto: ${escapeHtml(alt)}">
+        <div class="artikel-foto__frame">
+          <img src="${src}" alt="${escapeHtml(alt)}" loading="lazy" decoding="async" onload="if (this.naturalWidth && this.naturalHeight && (this.naturalWidth / this.naturalHeight) < 1.05) this.classList.add('is-contain');" onerror="this.closest('.artikel-foto')?.classList.add('is-error');">
+          <span class="artikel-foto__zoom" aria-hidden="true">
+            <span class="material-symbols-outlined">zoom_in</span>
+          </span>
+        </div>
+        ${captionTeks ? `
+          <figcaption class="artikel-foto__caption">
+            <span class="material-symbols-outlined" aria-hidden="true">photo_camera</span>
+            <span>${escapeHtml(captionTeks)}</span>
+          </figcaption>` : ""}
+      </figure>`;
+  };
+
+  const fotoAtasUtama = bagianMedia.atas[0] || null;
+  const fotoAtasTambahan = bagianMedia.atas.slice(1);
+  const atasTambahanHtml = fotoAtasTambahan.length
+    ? `<div class="artikel-foto-grid${fotoAtasTambahan.length === 1 ? " artikel-foto-grid--single" : ""} mt-4">${fotoAtasTambahan.map((f) => renderFigureArtikel(f, "Dokumentasi")).join("")}</div>`
+    : "";
+
+  const tengahHtml = bagianMedia.tengah.length
+    ? `<div class="artikel-foto-block">
+         <div class="artikel-foto-grid${bagianMedia.tengah.length === 1 ? " artikel-foto-grid--single" : ""}">
+           ${bagianMedia.tengah.map((f) => renderFigureArtikel(f, "Dokumentasi")).join("")}
+         </div>
+       </div>`
+    : "";
+
+  const bawahHtml = bagianMedia.bawah.length
+    ? `<section class="artikel-galeri-bawah" aria-label="Dokumentasi tambahan artikel">
+         <div class="artikel-galeri-bawah__head">
+           <span class="material-symbols-outlined" aria-hidden="true">photo_library</span>
+           <h2>Dokumentasi Lainnya</h2>
+           <span class="artikel-galeri-bawah__count">${bagianMedia.bawah.length} Foto</span>
+         </div>
+         <div class="artikel-foto-grid${bagianMedia.bawah.length === 1 ? " artikel-foto-grid--single" : ""}">
+           ${bagianMedia.bawah.map((f) => renderFigureArtikel(f, "Dokumentasi")).join("")}
+         </div>
+       </section>`
+    : "";
+
   let paragraphsHtml = "";
   if (rawParagraphs.length === 0) {
-    paragraphsHtml = `<p class="text-secondary italic">Belum ada rincian isi teks untuk publikasi ini.</p>`;
+    paragraphsHtml = `<p class="text-secondary italic">Belum ada rincian isi teks untuk publikasi ini.</p>${tengahHtml}`;
   } else {
-    paragraphsHtml = rawParagraphs.map((p) => {
-      return `<p class="text-base sm:text-lg text-on-surface/85 leading-relaxed sm:leading-[1.9]">${formatTeksTebalHtml(p, "font-bold text-on-surface")}</p>`;
-    }).join("");
+    paragraphsHtml = [
+      ...bagianMedia.sebelumTengah.map(renderParagrafHtml),
+      tengahHtml,
+      ...bagianMedia.sesudahTengah.map(renderParagrafHtml),
+    ].join("");
   }
 
   el.innerHTML = `
@@ -274,39 +339,48 @@ async function muatDetailKonten(elId, backLinkId) {
         </div>
       </header>
 
-      <!-- Featured Photo / Media Banner -->
+      <!-- Featured Photo / Media Banner (Posisi Atas) -->
+      ${fotoAtasUtama ? `
       <div class="my-6 sm:my-8">
-        ${data.foto_url ? `
-          <div class="rounded-2xl sm:rounded-3xl overflow-hidden shadow-sm border border-surface-container bg-surface-container">
-            <img src="${urlGambarAman(data.foto_url)}" alt="Dokumentasi ${escapeHtml(data.judul)}" class="w-full h-auto max-h-[520px] object-cover" loading="lazy" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" decoding="async">
+        <figure class="artikel-foto artikel-foto--hero" role="button" tabindex="0" data-lb-src="${escapeHtml(urlGambarAman(fotoAtasUtama.url))}" data-lb-title="${escapeHtml(data.judul || "Dokumentasi")}" data-lb-caption="${escapeHtml(fotoAtasUtama.caption || "")}" data-lb-date="${escapeHtml(data.tanggal ? formatTanggal(data.tanggal) : "")}" aria-label="Perbesar foto sampul: ${escapeHtml(fotoAtasUtama.caption || data.judul)}">
+          <div class="artikel-foto__frame">
+            <img src="${urlGambarAman(fotoAtasUtama.url)}" alt="${escapeHtml(fotoAtasUtama.caption || `Dokumentasi ${data.judul}`)}" loading="lazy" decoding="async" onload="if (this.naturalWidth && this.naturalHeight && (this.naturalWidth / this.naturalHeight) < 1.05) this.classList.add('is-contain');" onerror="this.classList.add('hidden'); this.nextElementSibling?.classList.remove('hidden');">
             <div class="hidden w-full h-64 flex flex-col items-center justify-center bg-gradient-to-br from-surface-container to-surface-container-high text-secondary p-6 text-center">
               <span aria-hidden="true" class="material-symbols-outlined text-[48px] text-primary-container mb-2">image</span>
               <p class="text-sm font-bold text-on-surface">Dokumentasi Arsip HIMPALUBI UNIPAR</p>
             </div>
-            <div class="py-2.5 px-4 bg-surface-container-low text-xs text-secondary flex flex-wrap items-center justify-between gap-2 border-t border-surface-container">
-              <span class="flex items-center gap-1.5 font-medium text-on-surface/80">
-                <span class="material-symbols-outlined text-[15px] text-primary-container" aria-hidden="true">photo_camera</span>
-                Dokumentasi
-              </span>
-              <span class="text-secondary">HIMPALUBI FKIP UNIPAR</span>
-            </div>
+            <span class="artikel-foto__zoom" aria-hidden="true">
+              <span class="material-symbols-outlined">zoom_in</span>
+            </span>
           </div>
-        ` : `
-          <div class="rounded-2xl sm:rounded-3xl bg-gradient-to-r from-surface-container to-surface-container-low border border-surface-container p-6 sm:p-8 flex items-center gap-4">
-            <div class="w-12 h-12 rounded-2xl bg-primary-fixed text-primary flex items-center justify-center shrink-0">
-              <span aria-hidden="true" class="material-symbols-outlined text-[26px]">newspaper</span>
-            </div>
-            <div>
-              <h2 class="text-sm font-bold text-on-surface">Warta Publikasi Inklusif</h2>
-              <p class="text-xs text-secondary">Rilis resmi Himpunan Mahasiswa Pendidikan Luar Biasa Universitas PGRI Argopuro Jember.</p>
-            </div>
-          </div>
-        `}
+          <figcaption class="artikel-foto__caption artikel-foto__caption--hero">
+            <span class="artikel-foto__caption-main">
+              <span class="material-symbols-outlined" aria-hidden="true">photo_camera</span>
+              <span>${escapeHtml(fotoAtasUtama.caption || "Dokumentasi")}</span>
+            </span>
+            <span class="artikel-foto__caption-org">HIMPALUBI FKIP UNIPAR</span>
+          </figcaption>
+        </figure>
+        ${atasTambahanHtml}
       </div>
+      ` : semuaFotoArtikel.length === 0 ? `
+      <div class="my-6 sm:my-8">
+        <div class="rounded-2xl sm:rounded-3xl bg-gradient-to-r from-surface-container to-surface-container-low border border-surface-container p-6 sm:p-8 flex items-center gap-4">
+          <div class="w-12 h-12 rounded-2xl bg-primary-fixed text-primary flex items-center justify-center shrink-0">
+            <span aria-hidden="true" class="material-symbols-outlined text-[26px]">newspaper</span>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold text-on-surface">Warta Publikasi Inklusif</h2>
+            <p class="text-xs text-secondary">Rilis resmi Himpunan Mahasiswa Pendidikan Luar Biasa Universitas PGRI Argopuro Jember.</p>
+          </div>
+        </div>
+      </div>
+      ` : ""}
 
       <!-- Article Body -->
       <div class="detail-isi space-y-6 pt-2 pb-8 border-b border-surface-container">
         ${paragraphsHtml}
+        ${bawahHtml}
       </div>
 
       <!-- Social Share & Engagement Footer -->
@@ -403,6 +477,11 @@ async function muatDetailKonten(elId, backLinkId) {
       atur(true);
     });
     window.addEventListener("pagehide", () => window.speechSynthesis.cancel());
+  }
+
+  // Aktifkan pratinjau penuh (Lightbox) untuk semua foto di dalam artikel
+  if (typeof pasangLightbox === "function") {
+    pasangLightbox(elId);
   }
 
   // Pasang event listener tombol salin tautan
@@ -1774,6 +1853,10 @@ function htmlLencanaTautan(info) {
 async function muatGaleriHalaman(elId) {
   const el = document.getElementById(elId);
   if (!el) return;
+  const toolbar = document.getElementById("galeri-toolbar");
+  const countEl = document.getElementById("galeri-count");
+  const filterGrup = document.getElementById("galeri-filter-grup");
+  const cariInput = document.getElementById("galeri-cari");
   setPublicLoadingState(el, skeletonGaleri(6), "Sedang memuat konten");
 
   const { data, error } = await supabaseClient
@@ -1788,6 +1871,8 @@ async function muatGaleriHalaman(elId) {
   }
 
   if (!data || data.length === 0) {
+    if (toolbar) toolbar.hidden = true;
+    el.className = "gal-grid";
     el.innerHTML = emptyState(
       "Belum ada foto galeri yang diunggah",
       "Dokumentasi foto kegiatan HIMPALUBI akan segera diperbarui oleh tim pengurus.",
@@ -1800,36 +1885,132 @@ async function muatGaleriHalaman(elId) {
     return;
   }
 
-  el.innerHTML = data.map((g, i) => {
-    const wide = data.length >= 5 && i === 0 ? " galeri-tile--wide" : "";
-    const judul = g.judul || "";
-    const gambar = g.foto_url ? `<img src="${urlGambarAman(g.foto_url)}" alt="${escapeHtml(judul || "Foto galeri")}" loading="lazy" onerror="this.hidden=true; this.nextElementSibling.hidden=false;" decoding="async">` : "";
-    const kosong = `<div class="galeri-tile__kosong"${g.foto_url ? " hidden" : ""}>
-        <span aria-hidden="true" class="material-symbols-outlined">photo_camera</span>
-        <span>Foto belum tersedia</span>
-      </div>`;
-    const caption = g.judul || g.keterangan ? `<div class="galeri-tile__caption">
-        ${g.judul ? `<h3>${escapeHtml(g.judul)}</h3>` : ""}
-        ${g.keterangan ? `<p>${escapeHtml(ringkas(g.keterangan, 80))}</p>` : ""}
-      </div>` : "";
+  const semuaItem = data.map((g) => {
     const href = urlTautanAman(g.tautan_url);
     const info = href ? infoTautanSosial(href) : null;
-    if (info) {
-      return `
-    <a class="galeri-tile galeri-tile--tautan${wide}" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" aria-label="Buka di ${escapeHtml(info.platform)}: ${escapeHtml(judul || "tautan galeri")} (tab baru)">
-      ${gambar}
-      ${kosong}
-      ${htmlLencanaTautan(info)}
-      ${caption}
-    </a>`;
+    return { ...g, _href: href, _info: info, _tipe: info ? "tautan" : "foto" };
+  });
+
+  const adaFoto = semuaItem.some((x) => x._tipe === "foto");
+  const adaTautan = semuaItem.some((x) => x._tipe === "tautan");
+  if (toolbar) toolbar.hidden = false;
+  if (filterGrup) filterGrup.hidden = !(adaFoto && adaTautan);
+
+  let filterAktif = "semua";
+  let kataKunci = "";
+
+  function renderKartu() {
+    const tersaring = semuaItem.filter((item) => {
+      if (filterAktif !== "semua" && item._tipe !== filterAktif) return false;
+      if (!kataKunci) return true;
+      const sumber = `${item.judul || ""} ${item.keterangan || ""} ${item.tanggal ? formatTanggal(item.tanggal) : ""}`.toLowerCase();
+      return sumber.includes(kataKunci);
+    });
+
+    if (countEl) {
+      countEl.textContent = tersaring.length === semuaItem.length
+        ? `${semuaItem.length} Dokumentasi`
+        : `${tersaring.length} dari ${semuaItem.length} Dokumentasi`;
     }
-    return `
-    <div class="galeri-tile${wide}" tabindex="${g.foto_url ? 0 : -1}"${g.foto_url ? ` role="button" aria-label="Perbesar foto: ${escapeHtml(judul || "Galeri")}"` : ""}>
-      ${gambar}
-      ${kosong}
-      ${caption}
-    </div>`;
-  }).join("");
+
+    el.className = tersaring.length === 1
+      ? "gal-grid gal-grid--single"
+      : tersaring.length === 2
+        ? "gal-grid gal-grid--two"
+        : "gal-grid gal-grid--multi";
+
+    if (tersaring.length === 0) {
+      el.className = "gal-grid";
+      el.innerHTML = emptyState(
+        "Tidak ada dokumentasi yang cocok",
+        "Coba gunakan kata kunci pencarian lain atau pilih filter Semua.",
+        { icon: "search_off" }
+      );
+      return;
+    }
+
+    el.innerHTML = tersaring.map((g) => {
+      const judulTampil = (g.judul || "").trim() || "Dokumentasi Kegiatan HIMPALUBI";
+      const ketTampil = (g.keterangan || "").trim();
+      const tglTampil = g.tanggal ? formatTanggal(g.tanggal) : "";
+      const srcAman = g.foto_url ? urlGambarAman(g.foto_url) : "";
+      const mediaHtml = srcAman
+        ? `<img src="${srcAman}" alt="${escapeHtml(judulTampil)}" class="gal-card__img" loading="lazy" decoding="async" onload="if (this.naturalWidth && this.naturalHeight && (this.naturalWidth / this.naturalHeight) < 1.15) this.classList.add('is-contain');" onerror="this.hidden=true; this.nextElementSibling.hidden=false;">`
+        : "";
+      const kosongHtml = `<div class="gal-card__empty"${srcAman ? " hidden" : ""}>
+          <span aria-hidden="true" class="material-symbols-outlined">photo_camera</span>
+          <span>Foto belum tersedia</span>
+        </div>`;
+      const badgeTipe = g._info
+        ? `<span class="gal-card__badge"><span class="material-symbols-outlined" aria-hidden="true">${g._info.ikon}</span><span>${escapeHtml(g._info.platform)}</span></span>`
+        : "";
+
+      const bodyHtml = `
+        <div class="gal-card__body">
+          ${tersaring.length === 1 ? `<div class="gal-card__eyebrow-row"><span class="gal-card__official"><span class="material-symbols-outlined" aria-hidden="true">verified</span><span>Dokumentasi Resmi</span></span><p class="gal-card__eyebrow">Galeri HIMPALUBI UNIPAR</p></div>` : ""}
+          <h${tersaring.length === 1 ? "2" : "3"} class="gal-card__title">${escapeHtml(judulTampil)}</h${tersaring.length === 1 ? "2" : "3"}>
+          ${ketTampil ? `<p class="gal-card__desc">${escapeHtml(ketTampil)}</p>` : ""}
+          <div class="gal-card__meta">
+            ${tglTampil ? `<span class="gal-card__date"><span class="material-symbols-outlined" aria-hidden="true">calendar_today</span><span>${escapeHtml(tglTampil)}</span></span>` : `<span class="gal-card__date"><span class="material-symbols-outlined" aria-hidden="true">photo_library</span><span>Arsip Organisasi</span></span>`}
+            <span class="gal-card__cta">
+              <span>${g._info ? `Buka ${escapeHtml(g._info.platform)}` : "Perbesar Foto"}</span>
+              <span class="material-symbols-outlined" aria-hidden="true">${g._info ? "arrow_outward" : "zoom_in"}</span>
+            </span>
+          </div>
+        </div>`;
+
+      if (g._info) {
+        return `
+      <a class="gal-card gal-card--link${tersaring.length === 1 ? " gal-card--featured" : ""}" href="${escapeHtml(g._href)}" target="_blank" rel="noopener noreferrer" aria-label="Buka di ${escapeHtml(g._info.platform)}: ${escapeHtml(judulTampil)} (tab baru)">
+        <div class="gal-card__media">
+          ${mediaHtml}
+          ${kosongHtml}
+          ${badgeTipe}
+        </div>
+        ${bodyHtml}
+      </a>`;
+      }
+
+      return `
+    <article class="gal-card${tersaring.length === 1 ? " gal-card--featured" : ""}"${srcAman ? ` tabindex="0" role="button" data-lb-src="${escapeHtml(srcAman)}" data-lb-title="${escapeHtml(judulTampil)}" data-lb-caption="${escapeHtml(ketTampil)}" data-lb-date="${escapeHtml(tglTampil)}" aria-label="Perbesar foto: ${escapeHtml(judulTampil)}"` : ""}>
+      <div class="gal-card__media">
+        ${mediaHtml}
+        ${kosongHtml}
+        ${badgeTipe}
+        ${srcAman ? `<span class="gal-card__zoom-pill" aria-hidden="true"><span class="material-symbols-outlined">zoom_in</span></span>` : ""}
+      </div>
+      ${bodyHtml}
+    </article>`;
+    }).join("");
+
+    if (typeof pasangLightbox === "function") pasangLightbox(elId);
+    if (window.HimpalubiLang && typeof window.HimpalubiLang.terapkan === "function") {
+      window.HimpalubiLang.terapkan(window.HimpalubiLang.ambilBahasaTersimpan());
+    }
+  }
+
+  if (filterGrup) {
+    filterGrup.querySelectorAll("[data-gal-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        filterAktif = btn.getAttribute("data-gal-filter") || "semua";
+        filterGrup.querySelectorAll("[data-gal-filter]").forEach((b) => {
+          const aktif = b === btn;
+          b.classList.toggle("is-active", aktif);
+          b.setAttribute("aria-selected", aktif ? "true" : "false");
+        });
+        renderKartu();
+      });
+    });
+  }
+
+  if (cariInput) {
+    cariInput.addEventListener("input", () => {
+      kataKunci = cariInput.value.trim().toLowerCase();
+      renderKartu();
+    });
+  }
+
+  renderKartu();
 }
 
 // ================= BERANDA: Galeri Momen Kegiatan (4 foto) =================
@@ -3764,18 +3945,65 @@ function tampilkanToast(pesan, jenis) {
   timer = setTimeout(hapus, 3800);
 }
 
-// ================= LIGHTBOX: klik foto galeri untuk perbesar =================
+// ================= LIGHTBOX: klik foto galeri / artikel untuk perbesar =================
 function pasangLightbox(containerId) {
   const container = document.getElementById(containerId);
   if (!container) return;
 
-  const gambar = Array.from(container.querySelectorAll("img")).filter(im => !im.closest("a[href]"));
-  if (!gambar.length) return;
+  const pemicuList = Array.from(container.querySelectorAll("[data-lb-src]"));
+  const daftar = pemicuList.length
+    ? pemicuList.map((el) => ({
+        el,
+        src: el.getAttribute("data-lb-src") || "",
+        title: el.getAttribute("data-lb-title") || "",
+        caption: el.getAttribute("data-lb-caption") || "",
+        date: el.getAttribute("data-lb-date") || "",
+      })).filter((item) => item.src)
+    : Array.from(container.querySelectorAll("img"))
+        .filter((im) => !im.closest("a[href]"))
+        .map((im) => ({
+          el: im,
+          src: im.src,
+          title: im.alt || "",
+          caption: "",
+          date: "",
+        }));
+
+  if (!daftar.length) return;
 
   let indeks = 0;
   let lepasFokusLightbox = () => {};
 
+  function isiLightbox(overlay) {
+    const item = daftar[indeks];
+    const imgBesar = overlay.querySelector(".lb-img");
+    if (imgBesar) {
+      imgBesar.src = item.src;
+      imgBesar.alt = item.title || item.caption || "Pratinjau foto";
+    }
+    const judulEl = overlay.querySelector(".lb-title");
+    if (judulEl) {
+      judulEl.textContent = item.title || "";
+      judulEl.hidden = !item.title;
+    }
+    const capEl = overlay.querySelector(".lb-desc");
+    if (capEl) {
+      capEl.textContent = item.caption || "";
+      capEl.hidden = !item.caption;
+    }
+    const metaEl = overlay.querySelector(".lb-meta");
+    if (metaEl) {
+      const bagian = [];
+      if (item.date) bagian.push(item.date);
+      if (daftar.length > 1) bagian.push(`${indeks + 1} / ${daftar.length}`);
+      metaEl.textContent = bagian.join(" • ");
+      metaEl.hidden = bagian.length === 0;
+    }
+  }
+
   function bukaLightbox(i) {
+    const lama = document.getElementById("lightbox-aktif");
+    if (lama) lama.remove();
     indeks = i;
     const overlay = document.createElement("div");
     overlay.className = "lightbox-overlay";
@@ -3784,18 +4012,25 @@ function pasangLightbox(containerId) {
     overlay.setAttribute("aria-modal", "true");
     overlay.setAttribute("aria-label", "Pratinjau foto");
     overlay.innerHTML = `
-      <button class="lightbox-tutup" aria-label="Tutup">&times;</button>
-      ${gambar.length > 1 ? `<button class="lightbox-prev" aria-label="Sebelumnya">&larr;</button>` : ""}
-      <img alt="">
-      ${gambar.length > 1 ? `<button class="lightbox-next" aria-label="Berikutnya">&rarr;</button>` : ""}
+      <button type="button" class="lightbox-tutup" aria-label="Tutup pratinjau">&times;</button>
+      ${daftar.length > 1 ? `<button type="button" class="lightbox-prev" aria-label="Foto sebelumnya">&larr;</button>` : ""}
+      <div class="lb-stage">
+        <img class="lb-img" alt="">
+        <div class="lb-info">
+          <p class="lb-title" hidden></p>
+          <p class="lb-desc" hidden></p>
+          <p class="lb-meta" hidden></p>
+        </div>
+      </div>
+      ${daftar.length > 1 ? `<button type="button" class="lightbox-next" aria-label="Foto berikutnya">&rarr;</button>` : ""}
     `;
-    const imgBesar = overlay.querySelector("img");
-    imgBesar.src = gambar[indeks].src;
-    imgBesar.alt = gambar[indeks].alt || "";
+    isiLightbox(overlay);
     document.body.appendChild(overlay);
 
     overlay.querySelector(".lightbox-tutup").addEventListener("click", tutupLightbox);
-    overlay.addEventListener("click", (e) => { if (e.target === overlay) tutupLightbox(); });
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay || e.target.classList.contains("lb-stage")) tutupLightbox();
+    });
     const prev = overlay.querySelector(".lightbox-prev");
     const next = overlay.querySelector(".lightbox-next");
     if (prev) prev.addEventListener("click", () => geser(-1));
@@ -3806,18 +4041,15 @@ function pasangLightbox(containerId) {
   }
 
   function geser(arah) {
-    indeks = (indeks + arah + gambar.length) % gambar.length;
+    indeks = (indeks + arah + daftar.length) % daftar.length;
     const overlay = document.getElementById("lightbox-aktif");
-    if (overlay) {
-      const besar = overlay.querySelector("img");
-      besar.src = gambar[indeks].src;
-      besar.alt = gambar[indeks].alt || "";
-    }
+    if (overlay) isiLightbox(overlay);
   }
 
   function tombolKeyboard(e) {
     if (e.key === "ArrowLeft") geser(-1);
     if (e.key === "ArrowRight") geser(1);
+    if (e.key === "Escape") tutupLightbox();
   }
 
   function tutupLightbox() {
@@ -3828,12 +4060,19 @@ function pasangLightbox(containerId) {
     lepasFokusLightbox = () => {};
   }
 
-  gambar.forEach((img, i) => {
-    img.addEventListener("click", () => bukaLightbox(i));
-    const tile = img.closest("[role='button']");
-    if (tile) tile.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); bukaLightbox(i); }
-    });
+  daftar.forEach((item, i) => {
+    const target = item.el;
+    if (target.dataset.lbBound === "1") return;
+    target.dataset.lbBound = "1";
+    target.addEventListener("click", () => bukaLightbox(i));
+    if (target.getAttribute("role") === "button") {
+      target.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          bukaLightbox(i);
+        }
+      });
+    }
   });
 }
 

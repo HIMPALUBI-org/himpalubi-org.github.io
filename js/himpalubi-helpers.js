@@ -666,8 +666,199 @@
     });
   }
 
+  const PENANDA_MEDIA_AWAL = "[[HIMPALUBI_FOTO:";
+  const POLA_MEDIA_BERITA = /\s*\[\[HIMPALUBI_FOTO:\[[\s\S]*?\]\]\]\s*/g;
+
+  function _cariBlokMediaBerita(sumber) {
+    const teks = String(sumber || "");
+    const rentang = [];
+    let cariDari = 0;
+    while (cariDari < teks.length) {
+      const mulai = teks.indexOf(PENANDA_MEDIA_AWAL, cariDari);
+      if (mulai === -1) break;
+      const jsonMulai = mulai + PENANDA_MEDIA_AWAL.length;
+      if (teks[jsonMulai] !== "[") {
+        const tutupFallback = teks.indexOf("]]", jsonMulai);
+        if (tutupFallback === -1) break;
+        rentang.push({ start: mulai, end: tutupFallback + 2, json: "" });
+        cariDari = tutupFallback + 2;
+        continue;
+      }
+      let kedalaman = 0;
+      let dalamString = false;
+      let escape = false;
+      let jsonAkhir = -1;
+      for (let i = jsonMulai; i < teks.length; i += 1) {
+        const ch = teks[i];
+        if (dalamString) {
+          if (escape) {
+            escape = false;
+          } else if (ch === "\\") {
+            escape = true;
+          } else if (ch === "\"") {
+            dalamString = false;
+          }
+          continue;
+        }
+        if (ch === "\"") {
+          dalamString = true;
+        } else if (ch === "[") {
+          kedalaman += 1;
+        } else if (ch === "]") {
+          kedalaman -= 1;
+          if (kedalaman === 0) {
+            jsonAkhir = i + 1;
+            break;
+          }
+        }
+      }
+      if (jsonAkhir !== -1 && teks.slice(jsonAkhir, jsonAkhir + 2) === "]]") {
+        rentang.push({ start: mulai, end: jsonAkhir + 2, json: teks.slice(jsonMulai, jsonAkhir) });
+        cariDari = jsonAkhir + 2;
+      } else {
+        const tutupFallback = teks.indexOf("]]", jsonMulai);
+        if (tutupFallback === -1) break;
+        const akhir = teks[tutupFallback + 2] === "]" ? tutupFallback + 3 : tutupFallback + 2;
+        rentang.push({ start: mulai, end: akhir, json: "" });
+        cariDari = akhir;
+      }
+    }
+    return rentang;
+  }
+
+  function bersihkanPenandaMediaBerita(teks) {
+    const sumber = String(teks || "");
+    const rentang = _cariBlokMediaBerita(sumber);
+    if (rentang.length === 0) return sumber.replace(/\n{3,}/g, "\n\n").trim();
+    let hasil = "";
+    let cursor = 0;
+    for (const r of rentang) {
+      hasil += sumber.slice(cursor, r.start) + "\n";
+      cursor = r.end;
+    }
+    hasil += sumber.slice(cursor);
+    return hasil.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  }
+
+  function _urlMediaBeritaAman(raw) {
+    const s = String(raw || "").trim();
+    if (!s) return "";
+    if (/^https?:\/\//i.test(s)) return s;
+    if (/^(javascript|data|vbscript):/i.test(s)) return "";
+    if (s.startsWith("//")) return "";
+    if (typeof hrefInternalAtauHttpAman === "function") {
+      return hrefInternalAtauHttpAman(s) || "";
+    }
+    return s;
+  }
+
+  function normalisasiListFotoBerita(list) {
+    const posisiSah = new Set(["atas", "tengah", "bawah"]);
+    const valid = (Array.isArray(list) ? list : [])
+      .map((item, idx) => {
+        if (!item || typeof item !== "object") return null;
+        const url = _urlMediaBeritaAman(item.url);
+        if (!url) return null;
+        const pos = String(item.posisi || "atas").trim().toLowerCase();
+        const posisi = posisiSah.has(pos) ? pos : "atas";
+        const caption = String(item.caption || "").replace(/\s+/g, " ").trim().slice(0, 220);
+        const urutanNum = Number(item.urutan);
+        return {
+          url,
+          caption,
+          posisi,
+          urutan: Number.isFinite(urutanNum) && urutanNum > 0 ? urutanNum : idx + 1,
+          _idx: idx,
+        };
+      })
+      .filter(Boolean);
+
+    valid.sort((a, b) => (a.urutan - b.urutan) || (a._idx - b._idx));
+    return valid.map((item, idx) => ({
+      url: item.url,
+      caption: item.caption,
+      posisi: item.posisi,
+      urutan: idx + 1,
+    }));
+  }
+
+  function ekstrakMediaBerita(isiRaw, fotoUtamaUrl = "") {
+    const sumber = String(isiRaw || "");
+    let rawList = null;
+    const rentang = _cariBlokMediaBerita(sumber);
+    for (const r of rentang) {
+      if (!r.json) continue;
+      try {
+        const parsed = JSON.parse(r.json);
+        if (Array.isArray(parsed)) {
+          rawList = parsed;
+          break;
+        }
+      } catch (_) {
+        rawList = null;
+      }
+    }
+    const teksBersih = bersihkanPenandaMediaBerita(sumber);
+    if (rawList !== null) {
+      const normalized = normalisasiListFotoBerita(rawList);
+      if (normalized.length > 0) {
+        return { teksBersih, fotoList: normalized };
+      }
+    }
+    const utamaAman = _urlMediaBeritaAman(fotoUtamaUrl);
+    return {
+      teksBersih,
+      fotoList: utamaAman ? [{ url: utamaAman, caption: "", posisi: "atas", urutan: 1 }] : [],
+    };
+  }
+
+  function susunIsiDenganMediaBerita(teksBersih, fotoList) {
+    const teks = bersihkanPenandaMediaBerita(teksBersih);
+    const list = normalisasiListFotoBerita(fotoList);
+    if (list.length === 0) {
+      return { isiFinal: teks, fotoUtamaUrl: null, fotoList: [] };
+    }
+    const utamaAtas = list.find((f) => f.posisi === "atas");
+    const fotoUtamaUrl = utamaAtas ? utamaAtas.url : list[0].url;
+    const butuhTag =
+      list.length > 1 ||
+      list.some((f) => f.posisi !== "atas" || Boolean(f.caption));
+    const isiFinal = butuhTag
+      ? `${teks}${teks ? "\n\n" : ""}[[HIMPALUBI_FOTO:${JSON.stringify(list)}]]`
+      : teks;
+    return { isiFinal, fotoUtamaUrl, fotoList: list };
+  }
+
+  function pindahUrutanFotoBerita(list, fromIdx, toIdx) {
+    const arr = Array.isArray(list) ? list.slice() : [];
+    const from = Math.max(0, Math.min(arr.length - 1, Number(fromIdx)));
+    const to = Math.max(0, Math.min(arr.length - 1, Number(toIdx)));
+    if (arr.length <= 1 || !Number.isFinite(from) || !Number.isFinite(to) || from === to) {
+      return arr.map((item, idx) => ({ ...item, urutan: idx + 1 }));
+    }
+    const [moved] = arr.splice(from, 1);
+    arr.splice(to, 0, moved);
+    return arr.map((item, idx) => ({ ...item, urutan: idx + 1 }));
+  }
+
+  function bagiParagrafDenganFoto(paragraphs, fotoList) {
+    const pList = Array.isArray(paragraphs) ? paragraphs : [];
+    const list = normalisasiListFotoBerita(fotoList);
+    const atas = list.filter((f) => f.posisi === "atas");
+    const tengah = list.filter((f) => f.posisi === "tengah");
+    const bawah = list.filter((f) => f.posisi === "bawah");
+    const titikTengah = pList.length >= 2 ? Math.ceil(pList.length / 2) : pList.length;
+    return {
+      atas,
+      sebelumTengah: pList.slice(0, titikTengah),
+      tengah,
+      sesudahTengah: pList.slice(titikTengah),
+      bawah,
+    };
+  }
+
   function bersihkanPenandaTebal(teks) {
-    return String(teks || "").replace(POLA_TEBAL, (penuh, isi) => (isi && isi.trim() ? isi : penuh));
+    return bersihkanPenandaMediaBerita(teks).replace(POLA_TEBAL, (penuh, isi) => (isi && isi.trim() ? isi : penuh));
   }
 
   function _lepasPembungkusTebal(teks) {
@@ -740,7 +931,7 @@
   function ringkasTeksDenganTebalHtml(teks, panjang = 200, escapeFn = null, tagClass = "") {
     const esc = typeof escapeFn === "function" ? escapeFn : escapeHtmlDasar;
     const batas = Math.max(0, Number(panjang) || 0);
-    const sumber = String(teks || "").replace(/\s+/g, " ").trim();
+    const sumber = bersihkanPenandaMediaBerita(teks).replace(/\s+/g, " ").trim();
     if (!sumber) return "";
 
     const segmen = [];
@@ -1168,6 +1359,12 @@
     tentukanTampilanPendaftaran,
     hitungStatusRekrutmenDariBaris,
     tentukanMenuPendaftaran,
+    bersihkanPenandaMediaBerita,
+    normalisasiListFotoBerita,
+    ekstrakMediaBerita,
+    susunIsiDenganMediaBerita,
+    pindahUrutanFotoBerita,
+    bagiParagrafDenganFoto,
   };
 });
 

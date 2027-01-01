@@ -409,7 +409,7 @@ test("Admin 2.2: presence real-time ketat (tidak ada titik hijau jika offline) &
   assert.match(adminJs, /himpalubi:presence-change/);
   assert.match(html, /css\/admin\.css\?v=4\.(?:[5-9]|\d{2,})/);
   assert.match(html, /admin-chat\.js\?v=1\.3/);
-  assert.match(html, /admin\.js\?v=10\.3/);
+  assert.match(html, /admin\.js\?v=10\.(?:[3-9]|\d{2,})/);
 
   const sb = { window: {}, globalThis: {} };
   sb.window = sb;
@@ -530,7 +530,7 @@ test("RBAC Mode Sederhana: 5 grup menu sidebar, rekomendasi peran, dan sinkronis
   execFileSync(process.execPath, ["--check", "js/admin-rbac.js"], { cwd: ROOT });
 
   assert.match(dashHtml, /admin-rbac\.js\?v=1\.1/);
-  assert.match(dashHtml, /css\/admin\.css\?v=4\.6/);
+  assert.match(dashHtml, /css\/admin\.css\?v=4\.(?:[6-9]|\d{2,})/);
   assert.match(rbacJs, /Mode Lanjutan \(Atur Detail Per Modul\)/);
   assert.match(rbacJs, /btn-terapkan-rekom-rbac/);
   assert.match(adminCss, /\.adm-rbac-simple-card/);
@@ -602,4 +602,142 @@ test("Footer publik modern: hak cipta terkunci 2025, semua ID dinamis terjaga, d
   assert.match(langJs, /"Pengurus Periode 2025–2026":\s*"Board Term 2025–2026"/);
   assert.match(langJs, /"Media sosial":\s*"Social Media"/);
 });
+
+test("Galeri modern (judul selalu tampil) & multi-foto berita (urutan + posisi atas/tengah/bawah)", async () => {
+  const vm = await import("node:vm");
+  const helpersSrc = read("js/himpalubi-helpers.js");
+  const galeriHtml = read("galeri.html");
+  const styleCss = read("css/style.css");
+  const publicJs = read("js/public.js");
+  const adminHtml = read("admin/dashboard.html");
+  const adminJs = read("js/admin.js");
+  const adminCss = read("css/admin.css");
+  const langJs = read("js/lang-switcher.js");
+
+  execFileSync(process.execPath, ["--check", "js/himpalubi-helpers.js"], { cwd: ROOT });
+  execFileSync(process.execPath, ["--check", "js/public.js"], { cwd: ROOT });
+  execFileSync(process.execPath, ["--check", "js/admin.js"], { cwd: ROOT });
+  execFileSync(process.execPath, ["--check", "js/lang-switcher.js"], { cwd: ROOT });
+
+  const sb = { window: {}, globalThis: {} };
+  sb.window = sb;
+  sb.globalThis = sb;
+  vm.runInNewContext(helpersSrc, sb);
+  const H = sb.HimpalubiHelpers;
+
+  // Test round-trip multi-foto berita + pembersihan XSS
+  const fotoInput = [
+    { url: "https://example.com/a.jpg", posisi: "atas", caption: "Foto A" },
+    { url: "https://example.com/b.jpg", posisi: "tengah", caption: "Foto B" },
+    { url: "https://example.com/c.jpg", posisi: "bawah", caption: "Foto C" },
+    { url: "javascript:alert(1)", posisi: "atas", caption: "Jahil" },
+    { url: "data:text/html,<script>x</script>", posisi: "tengah", caption: "Jahil 2" },
+  ];
+  const isiAsli = "Paragraf 1 pembuka berita.\n\nParagraf 2 isi utama berita.\n\nParagraf 3 penutup berita.";
+  const hasilSusun = H.susunIsiDenganMediaBerita(isiAsli, fotoInput);
+  const isiTersimpan = hasilSusun.isiFinal;
+  assert.equal(hasilSusun.fotoUtamaUrl, "https://example.com/a.jpg", "Sampul utama mengikuti foto pertama posisi atas");
+  assert.match(isiTersimpan, /\[\[HIMPALUBI_FOTO:/, "Penanda foto berita harus tersimpan rapi");
+
+  const hasilEkstrak = H.ekstrakMediaBerita(isiTersimpan, hasilSusun.fotoUtamaUrl);
+  assert.equal(hasilEkstrak.teksBersih, isiAsli);
+  assert.equal(hasilEkstrak.fotoList.length, 3, "URL berbahaya (javascript:/data:) wajib dibuang");
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(hasilEkstrak.fotoList.map((f) => [f.url, f.posisi, f.caption]))),
+    [
+      ["https://example.com/a.jpg", "atas", "Foto A"],
+      ["https://example.com/b.jpg", "tengah", "Foto B"],
+      ["https://example.com/c.jpg", "bawah", "Foto C"],
+    ]
+  );
+
+  // Caption dengan karakter kurung siku ganda tidak boleh merusak ekstraksi atau teks
+  const bracketTest = H.susunIsiDenganMediaBerita("Berita utama.", [
+    { url: "https://example.com/x.jpg", posisi: "tengah", caption: "Juara [2025]]" },
+  ]);
+  const bracketRes = H.ekstrakMediaBerita(bracketTest.isiFinal, bracketTest.fotoUtamaUrl);
+  assert.equal(bracketRes.teksBersih, "Berita utama.");
+  assert.equal(bracketRes.fotoList[0].caption, "Juara [2025]]");
+
+  // Test pemindahan urutan foto (B ke #1, A ke #3)
+  const pindah1 = H.pindahUrutanFotoBerita(hasilEkstrak.fotoList, 1, 0);
+  assert.equal(pindah1[0].caption, "Foto B");
+  assert.equal(pindah1[1].caption, "Foto A");
+  const pindah2 = H.pindahUrutanFotoBerita(pindah1, 1, 2);
+  assert.deepEqual(JSON.parse(JSON.stringify(pindah2.map((f) => f.caption))), ["Foto B", "Foto C", "Foto A"]);
+
+  // Test distribusi paragraf & posisi foto
+  const slot = H.bagiParagrafDenganFoto(isiAsli.split(/\n\n+/), hasilEkstrak.fotoList);
+  assert.equal(slot.atas.length, 1);
+  assert.equal(slot.atas[0].caption, "Foto A");
+  assert.equal(slot.sebelumTengah.length, 2);
+  assert.equal(slot.tengah.length, 1);
+  assert.equal(slot.tengah[0].caption, "Foto B");
+  assert.equal(slot.sesudahTengah.length, 1);
+  assert.equal(slot.bawah.length, 1);
+  assert.equal(slot.bawah[0].caption, "Foto C");
+
+  // Test metadata foto tidak bocor ke ringkasan / teks bersih
+  assert.equal(H.bersihkanPenandaMediaBerita(isiTersimpan), isiAsli);
+  assert.doesNotMatch(H.bersihkanPenandaTebal(isiTersimpan), /HIMPALUBI_FOTO/);
+  assert.doesNotMatch(H.ringkasTeksDenganTebalHtml(isiTersimpan, 200), /HIMPALUBI_FOTO/);
+
+  // Fallback artikel lama (tanpa penanda, hanya foto_url)
+  const lama = H.ekstrakMediaBerita("Berita lama.", "https://example.com/lama.jpg");
+  assert.equal(lama.fotoList.length, 1);
+  assert.equal(lama.fotoList[0].url, "https://example.com/lama.jpg");
+  assert.equal(lama.fotoList[0].posisi, "atas");
+
+  // Galeri modern: toolbar, judul selalu tampil, lightbox detail
+  assert.match(galeriHtml, /id="galeri-toolbar"/);
+  assert.match(galeriHtml, /id="galeri-count"/);
+  assert.match(galeriHtml, /id="galeri-filter-grup"/);
+  assert.match(galeriHtml, /id="galeri-cari"/);
+  assert.match(galeriHtml, /css\/style\.css\?v=8\.(?:[5-9]|\d{2,})/);
+  assert.match(galeriHtml, /js\/himpalubi-helpers\.js\?v=2\.2/);
+  assert.match(galeriHtml, /js\/public\.js\?v=8\.1/);
+  assert.match(styleCss, /\.gal-card__title\s*\{/);
+  assert.match(styleCss, /\.gal-card--featured/);
+  assert.match(styleCss, /\.gal-card__img\.is-contain/);
+  assert.match(styleCss, /\.lb-title/);
+  assert.match(publicJs, /gal-card__title/);
+  assert.match(publicJs, /Dokumentasi Lainnya/);
+  assert.match(publicJs, /ekstrakMediaBerita/);
+  assert.match(langJs, /"Dokumentasi Lainnya":\s*"More Documentation"/);
+  assert.match(langJs, /"Perbesar Foto":\s*"Enlarge Photo"/);
+
+  // Admin multi-foto berita
+  assert.match(adminHtml, /id="berita-media-manager"/);
+  assert.match(adminHtml, /id="foto_url"[^>]*multiple/);
+  assert.match(adminHtml, /id="berita-foto-list"/);
+  assert.match(adminHtml, /admin\.css\?v=4\.7/);
+  assert.match(adminHtml, /admin\.js\?v=10\.4/);
+  assert.match(adminJs, /data-media-order/);
+  assert.match(adminJs, /data-media-pos/);
+  assert.match(adminJs, /data-media-up/);
+  assert.match(adminJs, /data-media-down/);
+  assert.match(adminJs, /data-media-caption/);
+  assert.match(adminJs, /data-media-del/);
+  assert.match(adminCss, /\.adm-media-card/);
+});
+
+test("Drawer navigasi mobile/tablet tidak terjepit, bebas duplikasi tombol, dan bebas tumpang-tindih FAB aksesibilitas", () => {
+  const styleCss = read("css/style.css");
+  const a11yCss = read("css/accessibility.css");
+  const componentsJs = read("js/components.js");
+  const galeriHtml = read("galeri.html");
+
+  assert.match(styleCss, /\.nav-capsule__mobile-link\s*\{[\s\S]*?flex-shrink:\s*0;/);
+  assert.match(styleCss, /\.nav-capsule__mobile-group\s*\{[\s\S]*?flex-shrink:\s*0;/);
+  assert.match(styleCss, /\.nav-capsule__mobile-trigger\s*\{[\s\S]*?flex-shrink:\s*0;/);
+  assert.match(styleCss, /\.nav-capsule__mobile-scroll\s*\{[\s\S]*?overscroll-behavior:\s*contain;/);
+  assert.match(styleCss, /@media\s*\(min-width:\s*768px\)\s*\{\s*\.nav-capsule__mobile-actions\s*\{\s*display:\s*none;/);
+  assert.match(styleCss, /@media\s*\(min-width:\s*640px\)\s*\{\s*\.nav-capsule__mobile-actions\s+\.lang-switch--mobile\s*\{\s*display:\s*none;/);
+  assert.match(a11yCss, /body\.nav-drawer-open\s+\.a11y-fab-wrap/);
+  assert.match(componentsJs, /nav-drawer-open/);
+  assert.match(galeriHtml, /css\/style\.css\?v=8\.6/);
+  assert.match(galeriHtml, /css\/accessibility\.css\?v=1\.1/);
+  assert.match(galeriHtml, /js\/components\.js\?v=6\.7/);
+});
+
 

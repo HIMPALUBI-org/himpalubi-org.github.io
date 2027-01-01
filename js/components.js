@@ -28,7 +28,7 @@ function pastikanLangSwitcher() {
   const BASE = document.body.dataset.base || "";
   const s = document.createElement("script");
   s.id = "himpalubi-lang-script";
-  s.src = BASE + "js/lang-switcher.js?v=2.0";
+  s.src = BASE + "js/lang-switcher.js?v=2.1";
   s.defer = true;
   document.head.appendChild(s);
 }
@@ -179,9 +179,10 @@ function pasangHamburger() {
     });
   });
 
-  // Saat menu terbuka: halaman di belakangnya tidak ikut ter-scroll, fokus pindah ke menu.
+  // Saat menu terbuka: halaman di belakangnya tidak ikut ter-scroll dan tombol aksesibilitas disembunyikan sementara agar tidak menutupi menu.
   function kunciScroll(aktif) {
     document.body.style.overflow = aktif ? "hidden" : "";
+    document.body.classList.toggle("nav-drawer-open", Boolean(aktif));
   }
 
   function toggle() {

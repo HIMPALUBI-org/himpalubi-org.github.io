@@ -2752,10 +2752,13 @@ function namaFileAman(teks) {
 async function unduhSatuKonten(id, kategori) {
   const { data, error } = await supabaseClient.from("berita").select("*").eq("id", id).single();
   if (error || !data) { tampilkanToast("Gagal mengambil data.", "gagal"); return; }
+  const isiBersih = (window.HimpalubiHelpers && typeof window.HimpalubiHelpers.bersihkanPenandaMediaBerita === "function")
+    ? window.HimpalubiHelpers.bersihkanPenandaMediaBerita(data.isi || "")
+    : (data.isi || "");
   const isiHtml = `
     <h1>${escapeHtml(data.judul)}</h1>
     <p><em>${formatTanggal(data.tanggal)}${data.penulis ? " &middot; " + escapeHtml(data.penulis) : ""}</em></p>
-    ${(data.isi || "").split(/\n+/).filter(Boolean).map(p => `<p>${formatTeksTebalDocx(p)}</p>`).join("")}
+    ${isiBersih.split(/\n+/).filter(Boolean).map(p => `<p>${formatTeksTebalDocx(p)}</p>`).join("")}
   `;
   buatDocxDanUnduh(isiHtml, `${namaFileAman(data.judul)}.docx`);
 }
@@ -2791,12 +2794,17 @@ async function unduhSemuaKonten(kategori, namaTombolId) {
 
   if (error || !data || !data.length) { tampilkanToast(`Tidak ada ${kategori.toLowerCase()} untuk diunduh.`, "gagal"); return; }
 
-  const isiHtml = data.map(b => `
+  const isiHtml = data.map(b => {
+    const isiBersih = (window.HimpalubiHelpers && typeof window.HimpalubiHelpers.bersihkanPenandaMediaBerita === "function")
+      ? window.HimpalubiHelpers.bersihkanPenandaMediaBerita(b.isi || "")
+      : (b.isi || "");
+    return `
     <h1>${escapeHtml(b.judul)}</h1>
     <p><em>${formatTanggal(b.tanggal)}${b.penulis ? " &middot; " + escapeHtml(b.penulis) : ""}</em></p>
-    ${(b.isi || "").split(/\n+/).filter(Boolean).map(p => `<p>${formatTeksTebalDocx(p)}</p>`).join("")}
+    ${isiBersih.split(/\n+/).filter(Boolean).map(p => `<p>${formatTeksTebalDocx(p)}</p>`).join("")}
     <hr>
-  `).join("");
+  `;
+  }).join("");
 
   buatDocxDanUnduh(
     `<h1 style="text-align:center;">Kumpulan ${escapeHtml(kategori)} HIMPALUBI</h1><hr>${isiHtml}`,
@@ -4092,6 +4100,232 @@ async function muatTabelKonten(kategori, tabelElId, page) {
   renderBarisPaginasi(tabelElId, total, page, (hal) => muatTabelKonten(kategori, tabelElId, hal));
 }
 
+// ================= MANAJER MULTI-FOTO BERITA =================
+let _beritaFotoItems = [];
+let _beritaFotoLamaSemua = [];
+let _beritaFotoCounter = 0;
+
+function bersihkanBlobFotoBerita() {
+  _beritaFotoItems.forEach((item) => {
+    if (item && item.isNew && item.previewUrl) {
+      try { URL.revokeObjectURL(item.previewUrl); } catch (_) {}
+    }
+  });
+}
+
+function resetBeritaFotoManager() {
+  bersihkanBlobFotoBerita();
+  _beritaFotoItems = [];
+  _beritaFotoLamaSemua = [];
+  renderBeritaFotoManager();
+}
+
+function muatBeritaFotoDariData(isiRaw, fotoUtamaUrl) {
+  bersihkanBlobFotoBerita();
+  const parsed = (window.HimpalubiHelpers && typeof window.HimpalubiHelpers.ekstrakMediaBerita === "function")
+    ? window.HimpalubiHelpers.ekstrakMediaBerita(isiRaw || "", fotoUtamaUrl || "")
+    : {
+        teksBersih: String(isiRaw || ""),
+        fotoList: fotoUtamaUrl ? [{ url: fotoUtamaUrl, caption: "", posisi: "atas", urutan: 1 }] : [],
+      };
+  _beritaFotoItems = (parsed.fotoList || []).map((f, idx) => ({
+    id: `old-${++_beritaFotoCounter}`,
+    url: f.url,
+    file: null,
+    previewUrl: f.url,
+    caption: f.caption || "",
+    posisi: f.posisi || "atas",
+    urutan: idx + 1,
+    isNew: false,
+  }));
+  _beritaFotoLamaSemua = _beritaFotoItems.map((f) => f.url).filter(Boolean);
+  renderBeritaFotoManager();
+  return parsed.teksBersih || "";
+}
+
+function tambahFileBeritaFoto(files) {
+  const arr = Array.from(files || []);
+  if (!arr.length) return;
+  let ditolak = 0;
+  let ditambah = 0;
+  arr.forEach((file) => {
+    if (!apakahFileFotoAman(file) || file.size > MAKS_UKURAN_FILE) {
+      ditolak++;
+      return;
+    }
+    const idxTotal = _beritaFotoItems.length;
+    const posisiDefault = idxTotal === 0 ? "atas" : (idxTotal === 1 ? "tengah" : "bawah");
+    _beritaFotoItems.push({
+      id: `new-${++_beritaFotoCounter}`,
+      url: "",
+      file,
+      previewUrl: URL.createObjectURL(file),
+      caption: "",
+      posisi: posisiDefault,
+      urutan: idxTotal + 1,
+      isNew: true,
+    });
+    ditambah++;
+  });
+  if (ditolak > 0) {
+    tampilkanToast(`${ditolak} file dilewati (harus JPG/PNG/WebP/GIF/AVIF maksimal 5 MB).`, "gagal");
+  } else if (ditambah > 0) {
+    tampilkanToast(`${ditambah} foto ditambahkan. Anda bisa mengatur nomor urutan dan posisinya.`, "sukses");
+  }
+  renderBeritaFotoManager();
+}
+
+function geserBeritaFoto(idx, targetIdx) {
+  if (targetIdx < 0 || targetIdx >= _beritaFotoItems.length || idx === targetIdx) return;
+  if (window.HimpalubiHelpers && typeof window.HimpalubiHelpers.pindahUrutanFotoBerita === "function") {
+    _beritaFotoItems = window.HimpalubiHelpers.pindahUrutanFotoBerita(_beritaFotoItems, idx, targetIdx);
+  } else {
+    const [moved] = _beritaFotoItems.splice(idx, 1);
+    _beritaFotoItems.splice(targetIdx, 0, moved);
+    _beritaFotoItems = _beritaFotoItems.map((item, i) => ({ ...item, urutan: i + 1 }));
+  }
+  renderBeritaFotoManager();
+}
+
+function hapusBeritaFotoItem(idx) {
+  const item = _beritaFotoItems[idx];
+  if (!item) return;
+  if (item.isNew && item.previewUrl) {
+    try { URL.revokeObjectURL(item.previewUrl); } catch (_) {}
+  }
+  _beritaFotoItems.splice(idx, 1);
+  _beritaFotoItems = _beritaFotoItems.map((f, i) => ({ ...f, urutan: i + 1 }));
+  renderBeritaFotoManager();
+}
+
+function labelPosisiBeritaFoto(pos) {
+  if (pos === "tengah") return "Tengah Artikel";
+  if (pos === "bawah") return "Bawah Artikel";
+  return "Atas (Sampul)";
+}
+
+function renderBeritaFotoManager() {
+  const listEl = document.getElementById("berita-foto-list");
+  if (!listEl) return;
+  if (!_beritaFotoItems.length) {
+    listEl.innerHTML = `<div class="adm-media-empty"><span class="material-symbols-outlined" aria-hidden="true">photo_library</span><span>Belum ada foto dipilih. Tambahkan 1 atau beberapa foto berita di atas.</span></div>`;
+    return;
+  }
+  const total = _beritaFotoItems.length;
+  const idxSampul = _beritaFotoItems.findIndex((f) => f.posisi === "atas");
+  const idxCover = idxSampul >= 0 ? idxSampul : 0;
+
+  listEl.innerHTML = _beritaFotoItems.map((item, idx) => {
+    const opsiUrutan = Array.from({ length: total }, (_, n) =>
+      `<option value="${n}"${n === idx ? " selected" : ""}>Nomor ${n + 1}</option>`
+    ).join("");
+    const isCover = idx === idxCover;
+    return `
+      <div class="adm-media-card" data-media-idx="${idx}">
+        <div class="adm-media-card__thumb-wrap">
+          <img src="${escapeHtml(item.previewUrl)}" alt="Pratinjau foto ${idx + 1}" class="adm-media-card__thumb">
+          <span class="adm-media-card__num">#${idx + 1}</span>
+          ${isCover ? `<span class="adm-media-card__cover">Sampul</span>` : ""}
+        </div>
+        <div class="adm-media-card__controls">
+          <div class="adm-media-card__row">
+            <label class="adm-media-field">
+              <span>Urutan</span>
+              <select data-media-order="${idx}" aria-label="Pilih urutan foto ke-${idx + 1}">
+                ${opsiUrutan}
+              </select>
+            </label>
+            <label class="adm-media-field">
+              <span>Posisi di Artikel</span>
+              <select data-media-pos="${idx}" aria-label="Pilih posisi foto ke-${idx + 1}">
+                <option value="atas"${item.posisi === "atas" ? " selected" : ""}>Atas (Sampul Utama)</option>
+                <option value="tengah"${item.posisi === "tengah" ? " selected" : ""}>Tengah Artikel</option>
+                <option value="bawah"${item.posisi === "bawah" ? " selected" : ""}>Bawah Artikel</option>
+              </select>
+            </label>
+          </div>
+          <label class="adm-media-field">
+            <span>Keterangan Foto (opsional)</span>
+            <input type="text" data-media-caption="${idx}" value="${escapeHtml(item.caption || "")}" maxlength="220" placeholder="Contoh: Foto bersama peserta di akhir acara">
+          </label>
+        </div>
+        <div class="adm-media-card__actions">
+          <button type="button" class="adm-media-icon-btn" data-media-up="${idx}"${idx === 0 ? " disabled" : ""} title="Geser naik" aria-label="Geser foto ${idx + 1} naik">
+            <span class="material-symbols-outlined">arrow_upward</span>
+          </button>
+          <button type="button" class="adm-media-icon-btn" data-media-down="${idx}"${idx === total - 1 ? " disabled" : ""} title="Geser turun" aria-label="Geser foto ${idx + 1} turun">
+            <span class="material-symbols-outlined">arrow_downward</span>
+          </button>
+          <button type="button" class="adm-media-icon-btn adm-media-icon-btn--del" data-media-del="${idx}" title="Hapus foto" aria-label="Hapus foto ${idx + 1}">
+            <span class="material-symbols-outlined">delete</span>
+          </button>
+        </div>
+      </div>`;
+  }).join("");
+
+  listEl.querySelectorAll("[data-media-order]").forEach((sel) => {
+    sel.addEventListener("change", () => {
+      const from = Number(sel.getAttribute("data-media-order"));
+      const to = Number(sel.value);
+      geserBeritaFoto(from, to);
+    });
+  });
+  listEl.querySelectorAll("[data-media-pos]").forEach((sel) => {
+    sel.addEventListener("change", () => {
+      const i = Number(sel.getAttribute("data-media-pos"));
+      if (_beritaFotoItems[i]) {
+        _beritaFotoItems[i].posisi = sel.value;
+        renderBeritaFotoManager();
+      }
+    });
+  });
+  listEl.querySelectorAll("[data-media-caption]").forEach((inp) => {
+    inp.addEventListener("input", () => {
+      const i = Number(inp.getAttribute("data-media-caption"));
+      if (_beritaFotoItems[i]) _beritaFotoItems[i].caption = inp.value;
+    });
+  });
+  listEl.querySelectorAll("[data-media-up]").forEach((btn) => {
+    btn.addEventListener("click", () => geserBeritaFoto(Number(btn.getAttribute("data-media-up")), Number(btn.getAttribute("data-media-up")) - 1));
+  });
+  listEl.querySelectorAll("[data-media-down]").forEach((btn) => {
+    btn.addEventListener("click", () => geserBeritaFoto(Number(btn.getAttribute("data-media-down")), Number(btn.getAttribute("data-media-down")) + 1));
+  });
+  listEl.querySelectorAll("[data-media-del]").forEach((btn) => {
+    btn.addEventListener("click", () => hapusBeritaFotoItem(Number(btn.getAttribute("data-media-del"))));
+  });
+}
+
+async function unggahSemuaFileBeritaFoto(maxDimensi = 1200) {
+  const hasil = [];
+  for (let i = 0; i < _beritaFotoItems.length; i++) {
+    const item = _beritaFotoItems[i];
+    let finalUrl = item.url;
+    if (item.isNew && item.file) {
+      const blobKecil = await kompresGambar(item.file, maxDimensi);
+      const namaFile = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+      const { error } = await supabaseClient.storage.from("foto").upload(namaFile, blobKecil, {
+        contentType: "image/jpeg",
+        upsert: false,
+      });
+      if (error) {
+        throw new Error(`Gagal mengunggah foto #${i + 1}: ${error.message}`);
+      }
+      const { data } = supabaseClient.storage.from("foto").getPublicUrl(namaFile);
+      finalUrl = data.publicUrl;
+    }
+    if (finalUrl) {
+      hasil.push({
+        url: finalUrl,
+        caption: String(item.caption || "").trim(),
+        posisi: item.posisi || "atas",
+        urutan: i + 1,
+      });
+    }
+  }
+  return hasil;
+}
+
 function resetFormKonten(kategori) {
   const cfg = KONTEN_CONFIG[kategori];
   const form = document.getElementById(cfg.formId);
@@ -4109,6 +4343,9 @@ function resetFormKonten(kategori) {
   delete form.dataset.jenisLama;
   const preview = document.getElementById(cfg.fotoPreviewId);
   if (preview) preview.innerHTML = "";
+  if (kategori === "Berita") {
+    resetBeritaFotoManager();
+  }
   const judul = document.getElementById(cfg.judulFormId);
   if (judul) judul.textContent = cfg.labelTambah;
   const tombolSimpan = form.querySelector("button[type=submit]");
@@ -4123,7 +4360,19 @@ function pasangFormKonten(formId, kategori) {
   const form = document.getElementById(formId);
   if (!form) return;
   const cfg = KONTEN_CONFIG[kategori];
-  pasangPratinjauFoto(cfg.fotoInputId, cfg.fotoPreviewId);
+  if (kategori === "Berita") {
+    const fileInput = document.getElementById(cfg.fotoInputId);
+    if (fileInput && fileInput.dataset.multiBound !== "1") {
+      fileInput.dataset.multiBound = "1";
+      fileInput.addEventListener("change", () => {
+        tambahFileBeritaFoto(fileInput.files);
+        fileInput.value = "";
+      });
+    }
+    renderBeritaFotoManager();
+  } else {
+    pasangPratinjauFoto(cfg.fotoInputId, cfg.fotoPreviewId);
+  }
   document.getElementById(`batal-${kategori.toLowerCase()}`)?.addEventListener("click", () => {
     resetFormKonten(kategori);
     tampilkanToast(`Pengubahan ${kategori.toLowerCase()} dibatalkan.`, "sukses");
@@ -4145,9 +4394,24 @@ function pasangFormKonten(formId, kategori) {
       <span>Menyimpan...</span>
     `;
 
-    let fotoUrl;
+    let fotoUrl = null;
+    let isiFinal = form.isi.value.trim();
+    let fotoDipakaiSet = new Set();
+    const fotoLamaDaftar = kategori === "Berita" ? _beritaFotoLamaSemua.slice() : (form.dataset.fotoLama ? [form.dataset.fotoLama] : []);
+
     try {
-      fotoUrl = await unggahFotoJikaAda(cfg.fotoInputId, form.dataset.fotoLama || null);
+      if (kategori === "Berita") {
+        const listFotoFinal = await unggahSemuaFileBeritaFoto();
+        const hasil = (window.HimpalubiHelpers && typeof window.HimpalubiHelpers.susunIsiDenganMediaBerita === "function")
+          ? window.HimpalubiHelpers.susunIsiDenganMediaBerita(isiFinal, listFotoFinal)
+          : { isiFinal, fotoUtamaUrl: listFotoFinal[0]?.url || null, fotoList: listFotoFinal };
+        isiFinal = hasil.isiFinal;
+        fotoUrl = hasil.fotoUtamaUrl;
+        fotoDipakaiSet = new Set((hasil.fotoList || []).map((f) => f.url));
+      } else {
+        fotoUrl = await unggahFotoJikaAda(cfg.fotoInputId, form.dataset.fotoLama || null);
+        if (fotoUrl) fotoDipakaiSet.add(fotoUrl);
+      }
     } catch (err) {
       tampilkanToast(err.message, "gagal");
       tombolSimpan.disabled = false;
@@ -4157,7 +4421,7 @@ function pasangFormKonten(formId, kategori) {
 
     const payload = {
       judul: form.judul.value.trim(),
-      isi: form.isi.value.trim(),
+      isi: isiFinal,
       tanggal: form.tanggal.value,
       penulis: form.penulis.value.trim(),
       foto_url: fotoUrl,
@@ -4201,8 +4465,12 @@ function pasangFormKonten(formId, kategori) {
       return;
     }
 
-    const fotoLama = form.dataset.fotoLama;
-    if (fotoLama && fotoLama !== fotoUrl) hapusFotoDariStorage(fotoLama);
+    // Hapus foto lama yang tidak lagi dipakai di artikel ini
+    fotoLamaDaftar.forEach((urlLama) => {
+      if (urlLama && !fotoDipakaiSet.has(urlLama)) {
+        hapusFotoDariStorage(urlLama);
+      }
+    });
 
     if (window.HimpalubiAudit) {
       void window.HimpalubiAudit.catatAktivitas(
@@ -4235,7 +4503,16 @@ async function editKonten(id, kategori) {
   if (!data) return;
   const form = document.getElementById(cfg.formId);
   form.judul.value = data.judul;
-  form.isi.value = data.isi || "";
+  const fileInput = document.getElementById(cfg.fotoInputId);
+  if (fileInput) fileInput.value = "";
+  if (kategori === "Berita") {
+    const teksBersih = muatBeritaFotoDariData(data.isi || "", data.foto_url || "");
+    form.isi.value = teksBersih;
+  } else {
+    form.isi.value = data.isi || "";
+    form.dataset.fotoLama = data.foto_url || "";
+    tampilkanFotoLama(cfg.fotoPreviewId, data.foto_url);
+  }
   sinkronkanEditorDariTextarea(form.isi);
   form.tanggal.value = data.tanggal;
   form.penulis.value = data.penulis || "";
@@ -4249,10 +4526,6 @@ async function editKonten(id, kategori) {
   if (form.catatan_review) {
     form.catatan_review.value = data.catatan_review || "";
   }
-  const fileInput = document.getElementById(cfg.fotoInputId);
-  if (fileInput) fileInput.value = "";
-  form.dataset.fotoLama = data.foto_url || "";
-  tampilkanFotoLama(cfg.fotoPreviewId, data.foto_url);
   form.dataset.editId = id;
   document.getElementById(cfg.judulFormId).textContent = cfg.labelEdit;
   document.getElementById(`batal-${kategori.toLowerCase()}`)?.classList.remove("hidden");
@@ -4268,10 +4541,17 @@ function hapusKonten(id, kategori) {
     tipe: "danger",
     ikon: "delete",
     onKonfirmasi: async () => {
-      const { data } = await supabaseClient.from("berita").select("foto_url").eq("id", id).single();
+      const { data } = await supabaseClient.from("berita").select("foto_url, isi").eq("id", id).single();
       const { error: errHapus } = await supabaseClient.from("berita").delete().eq("id", id);
       if (errHapus) { tampilkanToast("Gagal menghapus data: " + errHapus.message, "gagal"); console.error(errHapus); return; }
-      if (data?.foto_url) hapusFotoDariStorage(data.foto_url);
+      const semuaUrl = new Set();
+      if (data?.foto_url) semuaUrl.add(data.foto_url);
+      if (data?.isi && window.HimpalubiHelpers && typeof window.HimpalubiHelpers.ekstrakMediaBerita === "function") {
+        window.HimpalubiHelpers.ekstrakMediaBerita(data.isi, data.foto_url || "").fotoList.forEach((f) => {
+          if (f.url) semuaUrl.add(f.url);
+        });
+      }
+      semuaUrl.forEach((url) => hapusFotoDariStorage(url));
       const cfg = KONTEN_CONFIG[kategori];
       muatTabelKonten(kategori, cfg.tabelElId);
       muatRingkasan();

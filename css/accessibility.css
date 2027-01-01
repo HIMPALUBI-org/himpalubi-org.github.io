@@ -82,6 +82,13 @@
   }
 }
 
+body.nav-drawer-open .a11y-fab-wrap {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.9);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
 .a11y-fab-tooltip {
   pointer-events: none;
   user-select: none;

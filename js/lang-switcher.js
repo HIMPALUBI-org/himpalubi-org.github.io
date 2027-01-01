@@ -135,6 +135,14 @@
     "Belum ada kegiatan yang diunggah": "No events published yet",
     "Galeri Momen dan Dokumentasi Kegiatan": "Moments Gallery & Event Documentation",
     "Foto-foto kegiatan kemahasiswaan, pengabdian masyarakat, dan advokasi inklusif HIMPALUBI UNIPAR Jember. Klik foto untuk memperbesar.": "Photos of student activities, community service, and inclusive advocacy by HIMPALUBI UNIPAR Jember. Click any photo to enlarge.",
+    "Galeri Dokumentasi": "Documentation Gallery",
+    "Dokumentasi Resmi": "Official Documentation",
+    "Dokumentasi Lainnya": "More Documentation",
+    "Arsip Organisasi": "Organization Archive",
+    "Perbesar Foto": "Enlarge Photo",
+    "Buka Dokumentasi": "Open Documentation",
+    "Foto": "Photos",
+    "Tautan": "Links",
     "Lomba yang diselenggarakan HIMPALUBI: kategori, juknis, dan pendaftaran.": "Competitions hosted by HIMPALUBI: categories, guidelines, and registration.",
     "Direktori HMPS & HMP UNIPAR": "UNIPAR HMPS & HMP Directory",
     "Direktori HMPS & HMP": "HMPS & HMP Directory",
@@ -199,6 +207,7 @@
     "Cari berita...": "Search news...",
     "Cari kegiatan...": "Search events...",
     "Cari nama atau kode...": "Search name or code...",
+    "Cari judul atau keterangan foto...": "Search photo title or caption...",
   };
 
   const ARIA_ID_EN = {
@@ -208,6 +217,8 @@
     "Navigasi Utama": "Main Navigation",
     "Navigasi Bawah": "Bottom Navigation",
     "Pilihan bahasa": "Language switcher",
+    "Cari foto di galeri": "Search gallery photos",
+    "Filter tipe galeri": "Filter gallery type",
   };
 
   const teksAsli = new WeakMap();

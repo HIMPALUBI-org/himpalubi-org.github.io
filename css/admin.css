@@ -4956,3 +4956,294 @@ button.adm-presence-chip:hover {
   font-size: 0.6875rem;
   color: var(--adm-secondary);
 }
+
+/* ---------- Manajer Multi-Foto Berita (Atur Urutan & Posisi) ---------- */
+.adm-media-drop {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem 1.15rem;
+  border-radius: 1rem;
+  border: 1.5px dashed rgba(158, 0, 31, 0.34);
+  background: linear-gradient(135deg, #F8F9FF 0%, #FFFFFF 100%);
+}
+
+@media (min-width: 640px) {
+  .adm-media-drop {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.adm-media-drop__info {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.adm-media-drop__icon {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.85rem;
+  background: var(--adm-primary-fixed, #FFDAD8);
+  color: var(--adm-primary, #9E001F);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.adm-media-drop__title {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--adm-on-surface, #121C28);
+}
+
+.adm-media-drop__hint {
+  margin: 0.15rem 0 0;
+  font-size: 0.75rem;
+  color: var(--adm-secondary, #5C5E66);
+}
+
+.adm-media-drop__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 1.15rem;
+  border-radius: 9999px;
+  background: var(--adm-primary, #9E001F);
+  color: #FFFFFF;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.16s ease, transform 0.14s ease;
+}
+
+.adm-media-drop__btn:hover {
+  background: var(--adm-primary-container, #C8102E);
+  transform: translateY(-1px);
+}
+
+.adm-media-drop__btn .material-symbols-outlined {
+  font-size: 18px;
+}
+
+.adm-media-note {
+  margin: 0.5rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--adm-secondary, #5C5E66);
+}
+
+.adm-media-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.adm-media-empty {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.9rem 1rem;
+  border-radius: 0.9rem;
+  border: 1px solid var(--adm-surface-container, #E5EEFF);
+  background: var(--adm-surface, #F8F9FF);
+  color: var(--adm-secondary, #5C5E66);
+  font-size: 0.8125rem;
+}
+
+.adm-media-empty .material-symbols-outlined {
+  font-size: 20px;
+  color: var(--adm-primary, #9E001F);
+}
+
+.adm-media-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+  padding: 0.85rem;
+  border-radius: 1rem;
+  border: 1px solid #DCE6F7;
+  background: #FFFFFF;
+  box-shadow: 0 6px 18px -14px rgba(18, 28, 40, 0.16);
+}
+
+@media (min-width: 720px) {
+  .adm-media-card {
+    grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+    align-items: center;
+  }
+}
+
+.adm-media-card__thumb-wrap {
+  position: relative;
+  width: 100%;
+  height: 7.5rem;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: var(--adm-surface-low, #EEF4FF);
+  border: 1px solid var(--adm-surface-container, #E5EEFF);
+}
+
+@media (min-width: 720px) {
+  .adm-media-card__thumb-wrap {
+    width: 7.5rem;
+    height: 6rem;
+  }
+}
+
+.adm-media-card__thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.adm-media-card__num {
+  position: absolute;
+  top: 0.4rem;
+  left: 0.4rem;
+  min-width: 1.65rem;
+  height: 1.5rem;
+  padding: 0 0.4rem;
+  border-radius: 9999px;
+  background: var(--adm-on-surface, #121C28);
+  color: #FFFFFF;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.adm-media-card__cover {
+  position: absolute;
+  bottom: 0.4rem;
+  left: 0.4rem;
+  padding: 0.18rem 0.5rem;
+  border-radius: 9999px;
+  background: var(--adm-primary, #9E001F);
+  color: #FFFFFF;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.adm-media-card__controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.adm-media-card__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+}
+
+@media (min-width: 480px) {
+  .adm-media-card__row {
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+  }
+}
+
+.adm-media-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.adm-media-field > span {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--adm-secondary, #5C5E66);
+}
+
+.adm-media-field select,
+.adm-media-field input {
+  width: 100%;
+  min-height: 40px;
+  padding: 0.45rem 0.7rem;
+  border-radius: 0.7rem;
+  border: 1px solid #D9E3F4;
+  background: var(--adm-surface, #F8F9FF);
+  color: var(--adm-on-surface, #121C28);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.adm-media-field select:focus,
+.adm-media-field input:focus {
+  outline: none;
+  background: #FFFFFF;
+  border-color: var(--adm-primary-container, #C8102E);
+  box-shadow: 0 0 0 3px rgba(200, 16, 46, 0.14);
+}
+
+.adm-media-card__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+@media (min-width: 720px) {
+  .adm-media-card__actions {
+    flex-direction: column;
+  }
+}
+
+.adm-media-icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 0.7rem;
+  border: 1px solid #DCE6F7;
+  background: var(--adm-surface, #F8F9FF);
+  color: var(--adm-on-surface, #121C28);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.adm-media-icon-btn:hover:not(:disabled) {
+  background: var(--adm-surface-container, #E5EEFF);
+  border-color: var(--adm-primary, #9E001F);
+  color: var(--adm-primary, #9E001F);
+}
+
+.adm-media-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.adm-media-icon-btn--del {
+  background: #FFF1F2;
+  border-color: #FECDD3;
+  color: #BA1A1A;
+}
+
+.adm-media-icon-btn--del:hover:not(:disabled) {
+  background: #FFE4E6;
+  border-color: #BA1A1A;
+  color: #BA1A1A;
+}
+
+.adm-media-icon-btn .material-symbols-outlined {
+  font-size: 18px;
+}
+
